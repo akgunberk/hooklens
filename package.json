@@ -24,7 +24,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "^10.2.0",
