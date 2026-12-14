@@ -6,6 +6,10 @@ allowBuilds:
   esbuild: true
   lefthook: true
 
+# Refuse package versions published less than 24 hours ago (supply-chain cooldown).
+# Newly published packages are listed in minimumReleaseAgeExclude only after review.
+minimumReleaseAge: 1440
+
 catalog:
   '@hono/node-server': ^2.1.12
   '@types/node': ^24.19.5

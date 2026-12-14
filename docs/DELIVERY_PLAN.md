@@ -29,7 +29,11 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
       for web) + Prettier + `eslint-config-prettier`
 - [x] Vitest unit tests in shared/api/worker, builds for every package
 - [x] Zod env validation at API/worker entry points
-- [x] Docker Compose: Postgres 16 + Redis 7 with healthchecks
+- [x] Docker Compose: Postgres 16 + Redis 7 with healthchecks, published on
+      `127.0.0.1` only (no LAN exposure)
+- [x] Supply-chain guardrails: pnpm 24h release-age cooldown, `allowBuilds` allowlist,
+      Dependabot major-version ignores for toolchain-blocked bumps, GitHub Actions
+      pinned to full commit SHAs
 - [x] secretlint + lefthook pre-commit (format, secretlint, lint, typecheck) and
       commitlint commit-msg hook
 - [x] GitHub Actions CI (quality gates + security checks) and CodeQL workflow;
