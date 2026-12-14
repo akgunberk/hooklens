@@ -1,0 +1,40 @@
+{
+  "name": "hooklens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first webhook inspector and replay console.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.24.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "pnpm --filter @hooklens/shared build && eslint . && pnpm --filter @hooklens/web lint",
+    "lint:fix": "eslint . --fix && pnpm --filter @hooklens/web lint:fix",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "secretlint": "secretlint \"**/*\"",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm secretlint",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^9.39.5",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "lefthook": "^2.3.3",
+    "prettier": "catalog:",
+    "secretlint": "^14.1.0",
+    "turbo": "^2.11.14",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "catalog:"
+  }
+}

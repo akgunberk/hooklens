@@ -1,0 +1,18 @@
+pre-commit:
+  parallel: false
+  jobs:
+    - name: format
+      glob: '*.{ts,tsx,js,mjs,cjs,json,jsonc,md,yml,yaml,css}'
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+    - name: secretlint
+      glob: '*.{ts,tsx,js,mjs,cjs,json,jsonc,md,yml,yaml,css,example}'
+      run: pnpm exec secretlint {staged_files}
+    - name: lint
+      run: pnpm lint
+    - name: typecheck
+      run: pnpm typecheck
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}

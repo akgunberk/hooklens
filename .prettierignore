@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+dist
+coverage
+.turbo
+playwright-report
+test-results
+pnpm-lock.yaml
+docs/media
+next-env.d.ts
