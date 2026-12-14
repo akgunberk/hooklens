@@ -97,6 +97,10 @@ human approval, do not:
 - add a runtime dependency without explaining why the existing stack cannot do it;
 - approve new dependency install scripts (`allowBuilds` in `pnpm-workspace.yaml`)
   without reviewing what the script does;
+- add entries to `minimumReleaseAgeExclude` without review, or lower
+  `minimumReleaseAge` (supply-chain cooldown, 1440 minutes) to install a brand-new
+  package;
+- replace SHA-pinned GitHub Actions with mutable tags;
 - bypass hooks (`--no-verify`), force-push shared branches, or commit secrets.
 
 If a gate blocks progress, stop and explain: what failed, the root cause, and the

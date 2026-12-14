@@ -14,7 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "pnpm --filter @hooklens/shared build && eslint . && pnpm --filter @hooklens/web lint",
-    "lint:fix": "eslint . --fix && pnpm --filter @hooklens/web lint:fix",
+    "lint:fix": "pnpm --filter @hooklens/shared build && eslint . --fix && pnpm --filter @hooklens/web lint:fix",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "secretlint": "secretlint \"**/*\"",

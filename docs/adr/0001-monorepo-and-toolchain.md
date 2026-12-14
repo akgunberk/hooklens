@@ -35,6 +35,12 @@ agent to bypass.
 - **Shared package:** compiles to `dist/` with declarations and exports via package
   `exports`. Consumers import built output, so `turbo` builds dependencies first and
   the root `lint` script builds `@hooklens/shared` before type-aware ESLint runs.
+- **Supply chain:** pnpm `minimumReleaseAge: 1440` (24-hour cooldown) with narrow,
+  reviewed entries in `minimumReleaseAgeExclude`; `allowBuilds` lists the only two
+  dependencies allowed to run install scripts (`esbuild`, `lefthook`). GitHub Actions
+  are pinned to full commit SHAs with version comments, maintained by Dependabot.
+  Dependabot ignores semver-major bumps for TypeScript, ESLint, `@eslint/js`, and
+  `@types/node` until ADR 0001 is revisited; minor/patch updates stay enabled.
 
 ## Consequences
 
@@ -42,6 +48,11 @@ agent to bypass.
 - Backend apps must import shared code through `@hooklens/shared` and rebuild it
   before typechecking/testing; Turborepo encodes that dependency.
 - TS 6.0.x misses newer TS 7 features, but keeps type-aware linting working. The pin
-  is documented and easy to bump later.
+  is documented and easy to bump later; Dependabot major PRs for it are suppressed
+  until the lint toolchain catches up.
+- The 24-hour release-age cooldown delays adopting brand-new package versions; the
+  few exclusions needed at bootstrap are explicit and should be reviewed when bumped.
+- SHA-pinned Actions are immune to tag retagging; Dependabot updates the pins and
+  keeps the version comments readable.
 - `apps/web` has its own ESLint config because Next.js ships a purpose-built flat
   config; the root config intentionally ignores `apps/web` to avoid duplicate rules.
