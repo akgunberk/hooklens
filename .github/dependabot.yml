@@ -9,6 +9,19 @@ updates:
       npm-minor-patch:
         patterns: ['*']
         update-types: ['minor', 'patch']
+    ignore:
+      # TypeScript 7 is not yet supported by typescript-eslint / eslint-config-next
+      # (peer range <6.1.0). Revisit when ADR 0001 is superseded.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      # ESLint 10 is not yet declared as a peer by Next.js's bundled plugins.
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
+      # Types follow the Node LTS pinned in .nvmrc (Node 24), not the latest Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
