@@ -20,7 +20,15 @@ function decodeBase64UrlPart(part: string): Buffer {
     throw new Error(DECRYPT_ERROR);
   }
 
-  return Buffer.from(part, 'base64url');
+  const decoded = Buffer.from(part, 'base64url');
+
+  // Node's decoder ignores unused trailing bits. Re-encoding rejects non-canonical
+  // encodings where the envelope text changes but the decoded bytes would be identical.
+  if (decoded.toString('base64url') !== part) {
+    throw new Error(DECRYPT_ERROR);
+  }
+
+  return decoded;
 }
 
 /**

@@ -122,6 +122,7 @@ function parseSignatureHeader(header: string): ParsedSignatureHeader | null {
 
 /**
  * Verifies a webhook signature header over the exact raw body.
+ * The timestamp window defaults to ±300 seconds (inclusive: exactly 300 seconds is accepted).
  * Malformed, expired, or cryptographically invalid headers return a result instead of throwing.
  * Invalid configuration (empty secret, bad clock/tolerance values) throws RangeError.
  */

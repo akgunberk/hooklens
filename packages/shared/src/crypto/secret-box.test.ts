@@ -5,6 +5,7 @@ const KEY = Uint8Array.from({ length: 32 }, (_value, index) => index + 1);
 const OTHER_KEY = Uint8Array.from({ length: 32 }, (_value, index) => 255 - index);
 const PLAINTEXT = 'hooklens-demo-signing-secret';
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 function partAt(parts: string[], index: number): string {
   const part = parts[index];
@@ -21,6 +22,24 @@ function tamperFirstCharacter(payload: string, partIndex: 1 | 2 | 3): string {
   const replacement = first === 'A' ? 'B' : 'A';
   parts[partIndex] = `${replacement}${part.slice(1)}`;
   return parts.join('.');
+}
+
+// Changes only the unused trailing bits of a base64url part. The decoded bytes stay
+// the same, so only canonical re-encoding can detect the difference.
+function makeLastCharacterNonCanonical(part: string): string {
+  const last = part.slice(-1);
+  const index = BASE64URL_ALPHABET.indexOf(last);
+  if (index < 0) {
+    throw new Error('invalid base64url part');
+  }
+
+  const nonCanonicalIndex = (index & 0b110000) | ((index + 1) & 0b001111);
+  const replacement = BASE64URL_ALPHABET.at(nonCanonicalIndex);
+  if (replacement === undefined) {
+    throw new Error('invalid non-canonical base64url index');
+  }
+
+  return `${part.slice(0, -1)}${replacement}`;
 }
 
 const validPayload = encryptSecret(PLAINTEXT, KEY);
@@ -100,6 +119,16 @@ describe('encryptSecret / decryptSecret', () => {
 
     expect(tampered).not.toBe(payload);
     expect(() => decryptSecret(tampered, KEY)).toThrow('Unable to decrypt secret');
+  });
+
+  it('rejects a non-canonical base64url auth tag whose unused trailing bits differ', () => {
+    const parts = validPayload.split('.');
+    const tag = partAt(parts, 3);
+    parts[3] = makeLastCharacterNonCanonical(tag);
+    const nonCanonicalPayload = parts.join('.');
+
+    expect(nonCanonicalPayload).not.toBe(validPayload);
+    expect(() => decryptSecret(nonCanonicalPayload, KEY)).toThrow('Unable to decrypt secret');
   });
 
   it.each(malformedPayloads)('rejects malformed payload with $name', ({ payload }) => {
