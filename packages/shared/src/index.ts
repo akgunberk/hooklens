@@ -1,1 +1,14 @@
+export { computeBackoffDelayMs, type BackoffOptions } from './backoff.js';
+export { decryptSecret, encryptSecret } from './crypto/secret-box.js';
+export {
+  signRawBody,
+  signRawBodyHeader,
+  verifyWebhookSignature,
+  type RawBody,
+  type SignInput,
+  type VerifyFailureReason,
+  type VerifyResult,
+  type VerifyWebhookInput,
+  type WebhookCredentials,
+} from './crypto/signature.js';
 export { healthResponseSchema, type HealthResponse } from './health.js';
