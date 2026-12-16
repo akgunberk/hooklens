@@ -1,12 +1,52 @@
+import type { Database } from '@hooklens/db';
 import { healthResponseSchema } from '@hooklens/shared';
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
+import { createAuthRoutes } from './auth/routes.js';
+import type { ApiEnv, AppEnv } from './env.js';
+import {
+  INTERNAL_ERROR_BODY,
+  NOT_FOUND_BODY,
+  requireTrustedOrigin,
+  trustedWebOrigin,
+} from './security.js';
 
-export function createApp() {
-  const app = new Hono();
+export interface AppDeps {
+  db: Database;
+  env: ApiEnv;
+}
 
-  app.get('/healthz', (context) => {
+export function createApp({ db, env }: AppDeps) {
+  const app = new Hono<AppEnv>();
+  const webOrigin = trustedWebOrigin(env);
+
+  app.use('*', secureHeaders());
+  app.use(
+    '/api/v1/*',
+    cors({
+      origin: webOrigin,
+      credentials: true,
+      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowHeaders: ['Content-Type'],
+      maxAge: 600,
+    }),
+  );
+  app.use('/api/v1/*', requireTrustedOrigin(env));
+
+  app.get('/healthz', (c) => {
     const body = healthResponseSchema.parse({ status: 'ok', service: 'api' });
-    return context.json(body, 200);
+    return c.json(body, 200);
+  });
+
+  app.route('/api/v1/auth', createAuthRoutes({ db, env }));
+
+  app.notFound((c) => c.json(NOT_FOUND_BODY, 404));
+
+  app.onError((error, c) => {
+    const summary = error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error';
+    console.error(`[api] unhandled error: ${summary}`);
+    return c.json(INTERNAL_ERROR_BODY, 500);
   });
 
   return app;

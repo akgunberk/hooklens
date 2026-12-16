@@ -51,7 +51,7 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 - [ ] Seed script framework + demo seed data (demo user, two sources)
 - [x] Shared crypto/utils: HMAC sign/verify, AES-256-GCM secret encryption, backoff
       schedule; unit tests
-- [ ] Auth: Argon2id login, hashed session tokens, httpOnly cookie, logout, me;
+- [x] Auth: Argon2id login, hashed session tokens, httpOnly cookie, logout, me;
       Origin checks, CORS; integration tests
 - [ ] Sources API: list/create/detail/update with owner scoping, ingest URL + secret
       handling, Zod contracts; integration tests
@@ -69,6 +69,8 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 - [ ] Redis pub/sub publisher + SSE endpoint with session filtering, heartbeat, clean
       disconnect; overview/list/detail APIs with cursor pagination + filters
 - [ ] Demo receiver `/mock/destination?fail=N`; test-event endpoint; signed CLI sender
+- [ ] Login brute-force protection: Redis-backed rate limiting per IP + per email
+      (window + backoff), generic `429` without account enumeration, integration tests
 
 ## Phase 4 — Backend hardening (Day 4)
 

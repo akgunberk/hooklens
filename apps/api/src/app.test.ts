@@ -1,3 +1,4 @@
+import { createDb } from '@hooklens/db';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { parseEnv } from './env.js';
@@ -6,7 +7,9 @@ const DATABASE_URL = 'postgresql://hooklens:hooklens@localhost:5432/hooklens';
 
 describe('GET /healthz', () => {
   it('returns a valid health response', async () => {
-    const response = await createApp().request('/healthz');
+    const env = parseEnv({ DATABASE_URL });
+    const { db } = createDb(DATABASE_URL);
+    const response = await createApp({ db, env }).request('/healthz');
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'ok', service: 'api' });
