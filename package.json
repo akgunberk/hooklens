@@ -17,8 +17,10 @@
     "lint:fix": "pnpm --filter @hooklens/shared build && eslint . --fix && pnpm --filter @hooklens/web lint:fix",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "db:test:reset": "pnpm --filter @hooklens/db db:test:reset",
+    "test:integration": "turbo run test:integration",
     "secretlint": "secretlint \"**/*\"",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm secretlint",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm db:test:reset && pnpm test:integration && pnpm build && pnpm secretlint",
     "prepare": "lefthook install"
   },
   "devDependencies": {

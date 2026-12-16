@@ -15,10 +15,14 @@ the backend is real and production-shaped.
 
 - **Phase 1 (foundation)** — complete: monorepo, strict TypeScript, lint/format,
   unit tests, builds, secret scanning, pre-commit hooks, CI, Docker infra, specs/ADRs.
-- **Phase 2+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
+- **Phase 2 (in progress)** — done: shared security primitives (`@hooklens/shared`),
+  Drizzle schema + migrations (`@hooklens/db`), Postgres integration test harness
+  wired into `pnpm verify` + CI. Pending: auth, sources API, demo seed.
+- **Phase 3+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
 
-Integration tests (Phase 2) and Playwright E2E/a11y tests (Phase 5) are **not wired
-yet**. When they are added, they must also be added to `pnpm verify` and required CI.
+Postgres integration tests are wired (`pnpm db:test:reset && pnpm test:integration`,
+included in `pnpm verify` and required CI). Playwright E2E/a11y (Phase 5) is **not
+wired yet**; when added, it must also be added to `pnpm verify` and required CI.
 
 ## Repository map
 
@@ -27,6 +31,7 @@ apps/web             Next.js App Router frontend (portfolio UI)
 apps/api             Hono API: REST, signed ingest, SSE, demo receiver
 apps/worker          BullMQ worker: forwarding, retries, attempt history
 packages/shared      Zod contracts, signing, backoff, crypto helpers
+packages/db          Drizzle schema, migrations, DB client, test helpers
 docs/specs           PRD and architecture
 docs/adr             Architecture Decision Records
 docs/ai              Reviewer rubric and AI workflow docs
@@ -38,11 +43,13 @@ docker-compose.yml   Postgres 16 + Redis 7 (app services added later)
 
 ```bash
 pnpm install              # install workspace dependencies
-pnpm verify               # format:check → lint → typecheck → test → build → secretlint
+pnpm verify               # format:check → lint → typecheck → unit → reset test DB → integration → build → secretlint
 pnpm format               # write Prettier formatting
 pnpm lint                 # root ESLint + Next.js ESLint
 pnpm typecheck            # tsc --noEmit in every package
-pnpm test                 # Vitest unit tests
+pnpm test                 # Vitest unit tests (no Docker needed)
+pnpm db:test:reset        # drop/recreate hooklens_test + apply migrations (guard: name must end _test)
+pnpm test:integration     # Vitest integration tests against real Postgres
 pnpm build                # build every package/app
 pnpm secretlint           # scan the repo for secrets
 docker compose up -d postgres redis

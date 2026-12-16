@@ -46,17 +46,18 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 
 ## Phase 2 — Backend data + auth (Day 2)
 
-- [ ] Drizzle schema/migrations for users, sessions, sources, events, deliveries,
-      delivery_attempts; seed script framework
-- [ ] Shared crypto/utils: HMAC sign/verify, AES-256-GCM secret encryption, backoff
+- [x] Drizzle schema/migrations for users, sessions, sources, events, deliveries,
+      delivery_attempts (`@hooklens/db`, UUID PKs, indexes, migration applied)
+- [ ] Seed script framework + demo seed data (demo user, two sources)
+- [x] Shared crypto/utils: HMAC sign/verify, AES-256-GCM secret encryption, backoff
       schedule; unit tests
 - [ ] Auth: Argon2id login, hashed session tokens, httpOnly cookie, logout, me;
       Origin checks, CORS; integration tests
 - [ ] Sources API: list/create/detail/update with owner scoping, ingest URL + secret
       handling, Zod contracts; integration tests
-- [ ] Integration test harness against real Postgres + Redis (Docker Compose) wired
-      into `pnpm verify` and CI
-- [ ] Demo seed data (demo user, two sources)
+- [x] Integration test harness against real Postgres (dedicated `_test` DB reset +
+      migrations + schema tests), wired into `pnpm verify` and CI; Redis client joins
+      in Phase 3 when first used
 
 ## Phase 3 — Ingest + delivery + SSE (Day 3)
 

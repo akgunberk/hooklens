@@ -43,19 +43,20 @@ Requirements: Node.js 24+ (`.nvmrc`), pnpm 12 (`packageManager`), Docker + Compo
 pnpm install
 cp .env.example .env
 docker compose up -d postgres redis
-pnpm verify
+pnpm verify   # includes resetting the local *_test DB and running Postgres integration tests
 ```
 
 Useful commands:
 
-| Command                                                                     | Purpose                                                           |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `pnpm verify`                                                               | format:check → lint → typecheck → unit tests → build → secretlint |
-| `pnpm format` / `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` | Individual gates                                                  |
-| `pnpm --filter @hooklens/api dev`                                           | Run API on `http://localhost:4000` (`/healthz`)                   |
-| `pnpm --filter @hooklens/web dev`                                           | Run placeholder web app on `http://localhost:3000`                |
-| `pnpm --filter @hooklens/worker dev`                                        | Run worker scaffold                                               |
-| `docker compose down`                                                       | Stop local Postgres + Redis                                       |
+| Command                                                                     | Purpose                                                                                               |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                                                               | format:check → lint → typecheck → unit tests → reset test DB → integration tests → build → secretlint |
+| `pnpm format` / `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` | Individual gates                                                                                      |
+| `pnpm db:test:reset` / `pnpm test:integration`                              | Reset `hooklens_test` (with migrations) and run Postgres integration tests                            |
+| `pnpm --filter @hooklens/api dev`                                           | Run API on `http://localhost:4000` (`/healthz`)                                                       |
+| `pnpm --filter @hooklens/web dev`                                           | Run placeholder web app on `http://localhost:3000`                                                    |
+| `pnpm --filter @hooklens/worker dev`                                        | Run worker scaffold                                                                                   |
+| `docker compose down`                                                       | Stop local Postgres + Redis                                                                           |
 
 ## Repository layout
 
@@ -64,6 +65,7 @@ apps/web             Next.js App Router frontend
 apps/api             Hono API + signed ingest + SSE + demo receiver
 apps/worker          BullMQ delivery worker
 packages/shared      Shared Zod contracts and security utilities
+packages/db          Drizzle schema, migrations, DB client, test helpers
 docs/specs           PRD and architecture
 docs/adr             Architecture Decision Records
 docs/ai              Independent reviewer checklist
