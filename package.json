@@ -18,6 +18,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "db:test:reset": "pnpm --filter @hooklens/db db:test:reset",
+    "seed:demo": "pnpm --filter @hooklens/api seed:demo",
     "test:integration": "turbo run test:integration --concurrency=1",
     "secretlint": "secretlint \"**/*\"",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm db:test:reset && pnpm test:integration && pnpm build && pnpm secretlint",

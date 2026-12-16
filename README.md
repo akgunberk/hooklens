@@ -53,6 +53,7 @@ Useful commands:
 | `pnpm verify`                                                               | format:check → lint → typecheck → unit tests → reset test DB → integration tests → build → secretlint |
 | `pnpm format` / `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` | Individual gates                                                                                      |
 | `pnpm db:test:reset` / `pnpm test:integration`                              | Reset `hooklens_test` (with migrations) and run Postgres integration tests                            |
+| `pnpm seed:demo`                                                            | Seed demo user + two sources into the dev DB (idempotent)                                             |
 | `pnpm --filter @hooklens/api dev`                                           | Run API on `http://localhost:4000` (`/healthz`)                                                       |
 | `pnpm --filter @hooklens/web dev`                                           | Run placeholder web app on `http://localhost:3000`                                                    |
 | `pnpm --filter @hooklens/worker dev`                                        | Run worker scaffold                                                                                   |
