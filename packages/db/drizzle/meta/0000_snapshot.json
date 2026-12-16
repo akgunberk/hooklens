@@ -1,5 +1,5 @@
 {
-  "id": "4f4f90d8-4fe3-4e59-a25a-d37319cb802b",
+  "id": "895b01d6-dc0d-4fb2-b4d6-d018cd61bcad",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -522,7 +522,7 @@
           "name": "destination_url",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",

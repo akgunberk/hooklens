@@ -47,7 +47,7 @@ export const sourcesTable = pgTable(
     name: text('name').notNull(),
     ingestToken: text('ingest_token').notNull().unique(),
     signingSecretCiphertext: text('signing_secret_ciphertext').notNull(),
-    destinationUrl: text('destination_url'),
+    destinationUrl: text('destination_url').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

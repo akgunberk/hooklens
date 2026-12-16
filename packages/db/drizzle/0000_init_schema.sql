@@ -52,7 +52,7 @@ CREATE TABLE "sources" (
 	"name" text NOT NULL,
 	"ingest_token" text NOT NULL,
 	"signing_secret_ciphertext" text NOT NULL,
-	"destination_url" text,
+	"destination_url" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "sources_ingest_token_unique" UNIQUE("ingest_token")
