@@ -14,8 +14,8 @@ describe('assertTestDatabaseUrl', () => {
       url: 'postgres://user:pass@localhost:5432/ci_test?sslmode=disable',
     },
     {
-      name: 'a URL-encoded database name ending in _test',
-      url: 'postgresql://user:pass@localhost:5432/team%20hooklens_test',
+      name: 'a hyphenated database name ending in _test',
+      url: 'postgresql://user:pass@localhost:5432/team-hooklens_test',
     },
   ])('accepts $name', ({ url }) => {
     expect(assertTestDatabaseUrl(url)).toBe(url);
@@ -34,6 +34,21 @@ describe('assertTestDatabaseUrl', () => {
       url: 'postgresql://localhost:5432/hooklens_test_backup',
     },
     { name: 'a missing database name', url: 'postgresql://localhost:5432/' },
+    {
+      name: 'a percent-encoded space',
+      url: 'postgresql://user:pass@localhost:5432/team%20hooklens_test',
+    },
+    {
+      name: 'a percent-encoded slash',
+      url: 'postgresql://user:pass@localhost:5432/hooklens%2Fhooklens_test',
+    },
+    {
+      name: 'a malformed percent escape',
+      url: 'postgresql://user:pass@localhost:5432/hooklens%ZZ_test',
+    },
+    { name: 'a trailing slash', url: 'postgresql://localhost:5432/hooklens_test/' },
+    { name: 'extra path segments', url: 'postgresql://localhost:5432/team/hooklens_test' },
+    { name: 'a dot in the name', url: 'postgresql://localhost:5432/hook.lens_test' },
   ])('rejects $name', ({ url }) => {
     expect(() => assertTestDatabaseUrl(url)).toThrow();
   });
@@ -55,6 +70,6 @@ describe('getTestDatabaseUrl', () => {
       getTestDatabaseUrl({
         TEST_DATABASE_URL: 'postgresql://hooklens:hooklens@localhost:5432/hooklens',
       }),
-    ).toThrow('Refusing to use a test database');
+    ).toThrow('Refusing to use a test database: name must match');
   });
 });

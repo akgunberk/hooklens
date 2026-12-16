@@ -3,9 +3,12 @@ import { createDb, type Database } from './client.js';
 
 const LOCAL_TEST_DATABASE_URL = 'postgresql://hooklens:hooklens@localhost:5432/hooklens_test';
 
+const SAFE_TEST_DATABASE_PATH = /^\/[A-Za-z0-9_-]+_test$/;
+
 /**
- * Refuses any database URL whose name does not end with "_test".
- * This guard keeps destructive test helpers away from the development database.
+ * Refuses any database URL whose name is not a plain identifier ending with "_test".
+ * This guard keeps destructive test helpers away from the development database and
+ * avoids ambiguous percent-encoded or slash-containing database names.
  */
 export function assertTestDatabaseUrl(databaseUrl: string): string {
   let parsed: URL;
@@ -20,9 +23,8 @@ export function assertTestDatabaseUrl(databaseUrl: string): string {
     throw new Error('TEST_DATABASE_URL must use postgres:// or postgresql://');
   }
 
-  const databaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ''));
-  if (!databaseName.endsWith('_test')) {
-    throw new Error('Refusing to use a test database whose name does not end with "_test"');
+  if (!SAFE_TEST_DATABASE_PATH.test(parsed.pathname)) {
+    throw new Error('Refusing to use a test database: name must match [A-Za-z0-9_-]+_test exactly');
   }
 
   return databaseUrl;

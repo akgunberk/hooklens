@@ -7,7 +7,8 @@ import { assertTestDatabaseUrl, getTestDatabaseUrl } from '../src/testing.js';
 const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
 
 function databaseNameFromUrl(databaseUrl: string): string {
-  return decodeURIComponent(new URL(databaseUrl).pathname.replace(/^\/+/, ''));
+  // assertTestDatabaseUrl has already enforced /^\/[A-Za-z0-9_-]+_test$/.
+  return new URL(databaseUrl).pathname.slice(1);
 }
 
 function withDatabaseName(databaseUrl: string, databaseName: string): string {
