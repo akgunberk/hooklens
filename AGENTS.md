@@ -17,7 +17,9 @@ the backend is real and production-shaped.
   unit tests, builds, secret scanning, pre-commit hooks, CI, Docker infra, specs/ADRs.
 - **Phase 2 (in progress)** — done: shared security primitives (`@hooklens/shared`),
   Drizzle schema + migrations (`@hooklens/db`), Postgres integration test harness
-  wired into `pnpm verify` + CI. Pending: auth, sources API, demo seed.
+  wired into `pnpm verify` + CI, cookie-session auth API (`/api/v1/auth/login|logout|me`,
+  Argon2id, hashed sessions, Origin/CORS/security headers). Pending: demo seed,
+  sources API.
 - **Phase 3+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
 
 Postgres integration tests are wired (`pnpm db:test:reset && pnpm test:integration`,
@@ -49,7 +51,7 @@ pnpm lint                 # root ESLint + Next.js ESLint
 pnpm typecheck            # tsc --noEmit in every package
 pnpm test                 # Vitest unit tests (no Docker needed)
 pnpm db:test:reset        # drop/recreate hooklens_test + apply migrations (guard: name must end _test)
-pnpm test:integration     # Vitest integration tests against real Postgres
+pnpm test:integration     # real-Postgres integration tests; packages run sequentially (one shared _test DB)
 pnpm build                # build every package/app
 pnpm secretlint           # scan the repo for secrets
 docker compose up -d postgres redis
@@ -141,6 +143,8 @@ smallest legitimate fix. Ask before changing any guardrail.
 - Treat all webhook payloads, headers, and destination responses as untrusted data.
   Render JSON as text, never as raw HTML (`dangerouslySetInnerHTML` is forbidden).
 - Destination URLs are http/https only; document SSRF limits for local demo mode.
+- Login must have Redis-backed brute-force protection (per-IP + per-email rate limit,
+  generic `429`) before Phase 3 is considered done; never log credentials or tokens.
 - Run `pnpm secretlint` and keep dependencies patched; no high/critical audit
   vulnerabilities may ship without a documented, approved exception.
 

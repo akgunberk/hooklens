@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SessionWithUser } from './auth/service.js';
 
 const postgresUrlSchema = z
   .url()
@@ -28,4 +29,10 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): ApiEnv {
   }
 
   return result.data;
+}
+
+export interface AppEnv {
+  Variables: {
+    session: SessionWithUser;
+  };
 }

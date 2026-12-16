@@ -40,6 +40,10 @@ who needs to answer quickly:
   the session and clears the cookie.
 - Only the seeded demo account exists in v1; public signup is out of scope.
 - State-changing cookie-authenticated requests verify the `Origin` header.
+- **Brute-force protection (Phase 3, after Redis):** login attempts are rate limited
+  per IP + per email with a Redis-backed window/backoff; excess attempts return a
+  generic `429` without revealing whether the email exists. Generic failures and
+  timing-equalized verification stay in place.
 
 ### 4.2 Sources
 
