@@ -18,7 +18,8 @@ the backend is real and production-shaped.
 - **Phase 2 (in progress)** — done: shared security primitives (`@hooklens/shared`),
   Drizzle schema + migrations (`@hooklens/db`), Postgres integration test harness
   wired into `pnpm verify` + CI, cookie-session auth API (`/api/v1/auth/login|logout|me`,
-  Argon2id, hashed sessions, Origin/CORS/security headers). Pending: demo seed,
+  Argon2id, hashed sessions, Origin/CORS/security headers), idempotent demo seed
+  (demo user + Payments/GitHub sources with encrypted signing secrets). Pending:
   sources API.
 - **Phase 3+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
 
@@ -51,6 +52,7 @@ pnpm lint                 # root ESLint + Next.js ESLint
 pnpm typecheck            # tsc --noEmit in every package
 pnpm test                 # Vitest unit tests (no Docker needed)
 pnpm db:test:reset        # drop/recreate hooklens_test + apply migrations (guard: name must end _test)
+pnpm seed:demo            # idempotently seed demo@hooklens.local + Payments/GitHub sources (uses root .env)
 pnpm test:integration     # real-Postgres integration tests; packages run sequentially (one shared _test DB)
 pnpm build                # build every package/app
 pnpm secretlint           # scan the repo for secrets

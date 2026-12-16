@@ -18,10 +18,12 @@ import { hashSessionToken } from './tokens.js';
 const { db, client } = createTestDb();
 const WEB_ORIGIN = 'http://localhost:3000';
 const PASSWORD = 'correct horse battery staple';
+const SECRETS_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 const env = parseEnv({
   NODE_ENV: 'test',
   DATABASE_URL: getTestDatabaseUrl(),
   WEB_ORIGIN,
+  SECRETS_ENCRYPTION_KEY,
 });
 const app = createApp({ db, env });
 
@@ -166,6 +168,7 @@ describe('POST /api/v1/auth/login', () => {
       NODE_ENV: 'production',
       DATABASE_URL: getTestDatabaseUrl(),
       WEB_ORIGIN,
+      SECRETS_ENCRYPTION_KEY,
     });
     const prodApp = createApp({ db, env: prodEnv });
 

@@ -48,7 +48,8 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 
 - [x] Drizzle schema/migrations for users, sessions, sources, events, deliveries,
       delivery_attempts (`@hooklens/db`, UUID PKs, indexes, migration applied)
-- [ ] Seed script framework + demo seed data (demo user, two sources)
+- [x] Seed script framework + demo seed data (demo user, two sources; idempotent,
+      encrypted signing secrets, `pnpm seed:demo`, integration tests)
 - [x] Shared crypto/utils: HMAC sign/verify, AES-256-GCM secret encryption, backoff
       schedule; unit tests
 - [x] Auth: Argon2id login, hashed session tokens, httpOnly cookie, logout, me;
