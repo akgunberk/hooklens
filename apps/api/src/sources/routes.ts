@@ -54,6 +54,7 @@ export function createSourceRoutes({ db, env }: SourceRouteDeps) {
 
   routes.get('/', async (c) => {
     const sources = await listSources(db, c.var.session.user.id);
+    c.header('Cache-Control', NO_STORE);
     return c.json({ sources }, 200);
   });
 

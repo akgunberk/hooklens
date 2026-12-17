@@ -256,6 +256,7 @@ describe('GET /api/v1/sources and GET /api/v1/sources/:id', () => {
       headers: { Cookie: ownerCookie },
     });
     expect(ownerList.status).toBe(200);
+    expect(ownerList.headers.get('cache-control')).toBe('no-store');
     const ownerBody = sourcesResponseSchema.parse(await ownerList.json());
     expect(ownerBody.sources.map((source) => source.name)).toEqual(['Payments', 'GitHub']);
     expect(ownerBody.sources.map((source) => source.id)).toEqual([first.id, second.id]);

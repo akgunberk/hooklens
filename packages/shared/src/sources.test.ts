@@ -46,6 +46,7 @@ describe('httpUrlSchema', () => {
     'http://localhost:4000/mock/destination?fail=2',
     'https://hooks.example.test/v1/incoming',
     'http://127.0.0.1:8080/hook',
+    'HTTPS://hooks.example.test/v1/incoming',
   ])('accepts %s', (url) => {
     expect(httpUrlSchema.parse(url)).toBe(url);
   });

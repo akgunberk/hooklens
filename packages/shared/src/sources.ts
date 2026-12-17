@@ -4,9 +4,17 @@ export const sourceIdSchema = z.uuid();
 export const httpUrlSchema = z
   .url()
   .max(2048)
-  .refine((val) => val.startsWith('http://') || val.startsWith('https://'), {
-    error: 'URL must start with http:// or https://',
-  });
+  .refine(
+    (val) => {
+      try {
+        const protocol = new URL(val).protocol;
+        return protocol === 'http:' || protocol === 'https:';
+      } catch {
+        return false;
+      }
+    },
+    { error: 'URL must use http:// or https://' },
+  );
 
 export const sourceSummarySchema = z.object({
   id: sourceIdSchema,
