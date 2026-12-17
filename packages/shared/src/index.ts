@@ -12,3 +12,15 @@ export {
   type WebhookCredentials,
 } from './crypto/signature.js';
 export { healthResponseSchema, type HealthResponse } from './health.js';
+export {
+  createSourceInputSchema,
+  httpUrlSchema,
+  sourceDetailSchema,
+  sourceIdSchema,
+  sourceSummarySchema,
+  updateSourceInputSchema,
+  type CreateSourceInput,
+  type SourceDetail,
+  type SourceSummary,
+  type UpdateSourceInput,
+} from './sources.js';

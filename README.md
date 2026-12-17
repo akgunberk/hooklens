@@ -10,9 +10,10 @@ Hooklens is a **local-first webhook inspector and replay console** for developer
 is also a portfolio project built spec-first with AI agents and hard automated
 guardrails. See the roadmap and public checklist in [`docs/DELIVERY_PLAN.md`](docs/DELIVERY_PLAN.md).
 
-> **Status: Phase 1 complete — foundation only.** The repository currently contains
-> the monorepo scaffold, guardrails, API health endpoint, and a placeholder page.
-> The product UI, persistence, ingest pipeline, worker, and demo arrive in Phases 2–10.
+> **Status: Phase 2 backend complete.** Repository has the monorepo + guardrails,
+> Postgres schema/migrations, cookie-session auth, idempotent demo seed, and
+> owner-scoped sources API. Still pending: product UI, ingest pipeline, worker/retries,
+> SSE, and recorded demo (Phases 3–10).
 
 ## What it will do
 

@@ -54,8 +54,8 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
       schedule; unit tests
 - [x] Auth: Argon2id login, hashed session tokens, httpOnly cookie, logout, me;
       Origin checks, CORS; integration tests
-- [ ] Sources API: list/create/detail/update with owner scoping, ingest URL + secret
-      handling, Zod contracts; integration tests
+- [x] Sources API: list/create/detail/update with owner scoping, ingest token + secret
+      handling, Zod contracts; integration tests (`/api/v1/sources`)
 - [x] Integration test harness against real Postgres (dedicated `_test` DB reset +
       migrations + schema tests), wired into `pnpm verify` and CI; Redis client joins
       in Phase 3 when first used

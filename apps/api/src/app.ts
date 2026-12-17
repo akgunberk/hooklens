@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { createAuthRoutes } from './auth/routes.js';
 import type { ApiEnv, AppEnv } from './env.js';
+import { createSourceRoutes } from './sources/routes.js';
 import {
   INTERNAL_ERROR_BODY,
   NOT_FOUND_BODY,
@@ -40,6 +41,7 @@ export function createApp({ db, env }: AppDeps) {
   });
 
   app.route('/api/v1/auth', createAuthRoutes({ db, env }));
+  app.route('/api/v1/sources', createSourceRoutes({ db, env }));
 
   app.notFound((c) => c.json(NOT_FOUND_BODY, 404));
 
