@@ -15,12 +15,12 @@ the backend is real and production-shaped.
 
 - **Phase 1 (foundation)** — complete: monorepo, strict TypeScript, lint/format,
   unit tests, builds, secret scanning, pre-commit hooks, CI, Docker infra, specs/ADRs.
-- **Phase 2 (in progress)** — done: shared security primitives (`@hooklens/shared`),
-  Drizzle schema + migrations (`@hooklens/db`), Postgres integration test harness
-  wired into `pnpm verify` + CI, cookie-session auth API (`/api/v1/auth/login|logout|me`,
-  Argon2id, hashed sessions, Origin/CORS/security headers), idempotent demo seed
-  (demo user + Payments/GitHub sources with encrypted signing secrets). Pending:
-  sources API.
+- **Phase 2 (backend data + auth)** — complete: shared security primitives
+  (`@hooklens/shared`), Drizzle schema + migrations (`@hooklens/db`), Postgres
+  integration test harness wired into `pnpm verify` + CI, cookie-session auth API
+  (`/api/v1/auth/login|logout|me`, Argon2id, hashed sessions, Origin/CORS/security
+  headers), idempotent demo seed (demo user + Payments/GitHub sources with encrypted
+  signing secrets), owner-scoped sources API (`/api/v1/sources` list/create/detail/update).
 - **Phase 3+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
 
 Postgres integration tests are wired (`pnpm db:test:reset && pnpm test:integration`,

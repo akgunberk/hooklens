@@ -20,6 +20,8 @@ export const usersTable = pgTable('users', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export type User = typeof usersTable.$inferSelect;
+
 export const sessionsTable = pgTable(
   'sessions',
   {
@@ -37,6 +39,8 @@ export const sessionsTable = pgTable(
   ],
 );
 
+export type Session = typeof sessionsTable.$inferSelect;
+
 export const sourcesTable = pgTable(
   'sources',
   {
@@ -53,6 +57,8 @@ export const sourcesTable = pgTable(
   },
   (table) => [index('sources_user_id_idx').on(table.userId)],
 );
+
+export type Source = typeof sourcesTable.$inferSelect;
 
 export const eventsTable = pgTable(
   'events',
@@ -77,6 +83,8 @@ export const eventsTable = pgTable(
     index('events_received_at_idx').on(table.receivedAt.desc()),
   ],
 );
+
+export type Event = typeof eventsTable.$inferSelect;
 
 export const deliveryStatusEnum = pgEnum('delivery_status', [
   'pending',
@@ -112,6 +120,8 @@ export const deliveriesTable = pgTable(
   ],
 );
 
+export type Delivery = typeof deliveriesTable.$inferSelect;
+
 export const deliveryAttemptsTable = pgTable(
   'delivery_attempts',
   {
@@ -134,3 +144,5 @@ export const deliveryAttemptsTable = pgTable(
     ),
   ],
 );
+
+export type DeliveryAttempt = typeof deliveryAttemptsTable.$inferSelect;
