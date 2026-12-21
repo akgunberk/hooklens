@@ -12,6 +12,7 @@ import {
   requireTrustedOrigin,
   trustedWebOrigin,
 } from './security.js';
+import { createIngestRoutes } from './ingest/routes.js';
 
 export interface AppDeps {
   db: Database;
@@ -42,6 +43,8 @@ export function createApp({ db, env }: AppDeps) {
 
   app.route('/api/v1/auth', createAuthRoutes({ db, env }));
   app.route('/api/v1/sources', createSourceRoutes({ db, env }));
+
+  app.route('/ingest', createIngestRoutes({ db, env }));
 
   app.notFound((c) => c.json(NOT_FOUND_BODY, 404));
 
