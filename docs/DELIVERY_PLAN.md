@@ -62,8 +62,9 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 
 ## Phase 3 — Ingest + delivery + SSE (Day 3)
 
-- [ ] Raw-body ingest endpoint with HMAC + timestamp verification, size limit, rate
-      limiting, idempotency; integration tests for 202/200/400/401/413/429
+- [x] Raw-body ingest endpoint with HMAC + timestamp verification, size limit, rate
+      limiting, idempotency, BullMQ enqueue after commit (jobId = deliveryId);
+      integration tests for 202/200/400/401/413/429 and queued jobs
 - [ ] BullMQ queue + worker: signing, forwarding, timeouts, attempt records,
       exponential backoff, final failure; integration tests
 - [ ] Replay endpoint + new delivery cycle; integration tests

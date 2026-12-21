@@ -5,12 +5,14 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { Redis } from 'ioredis';
 import type { ApiEnv } from '../env.js';
+import { enqueueDelivery, type DeliveryQueue } from '../queue.js';
 import { checkIngestRateLimit } from './rate-limit.js';
 import { storeIngestEvent } from './service.js';
 
 export interface IngestRouteDeps {
   db: Database;
   redis: Redis;
+  deliveryQueue: DeliveryQueue;
   env: ApiEnv;
 }
 
@@ -52,7 +54,7 @@ function resolveEventType(headerValue: string | undefined, payload: unknown): st
   return 'unknown';
 }
 
-export function createIngestRoutes({ db, redis, env }: IngestRouteDeps) {
+export function createIngestRoutes({ db, redis, deliveryQueue, env }: IngestRouteDeps) {
   const routes = new Hono();
   const encryptionKey = Buffer.from(env.SECRETS_ENCRYPTION_KEY, 'base64');
 
@@ -127,6 +129,8 @@ export function createIngestRoutes({ db, redis, env }: IngestRouteDeps) {
       if (result.duplicate) {
         return c.json({ eventId: result.eventId, duplicate: true }, 200);
       }
+
+      await enqueueDelivery(deliveryQueue, result.deliveryId);
 
       return c.json({ eventId: result.eventId, deliveryId: result.deliveryId }, 202);
     },
