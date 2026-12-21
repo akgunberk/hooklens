@@ -2,10 +2,12 @@ import { createDb } from '@hooklens/db';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
 import { parseEnv } from './env.js';
+import { createRedis } from './redis.js';
 
 const env = parseEnv();
 const { db } = createDb(env.DATABASE_URL);
-const app = createApp({ db, env });
+const redis = createRedis(env.REDIS_URL);
+const app = createApp({ db, redis, env });
 
 serve({ fetch: app.fetch, port: env.API_PORT }, (info) => {
   console.info(`[api] listening on http://localhost:${info.port}`);

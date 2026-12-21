@@ -2,19 +2,27 @@ import { createDb } from '@hooklens/db';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { parseEnv } from './env.js';
+import { createRedis } from './redis.js';
 
 const DATABASE_URL = 'postgresql://hooklens:hooklens@localhost:5432/hooklens';
+const REDIS_URL = 'redis://localhost:6379/1';
 const SECRETS_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
-const REQUIRED_ENV = { DATABASE_URL, SECRETS_ENCRYPTION_KEY };
+const REQUIRED_ENV = { DATABASE_URL, REDIS_URL, SECRETS_ENCRYPTION_KEY };
 
 describe('GET /healthz', () => {
-  it('returns a valid health response', async () => {
+  it('returns a valid health response without connecting to Postgres or Redis', async () => {
     const env = parseEnv(REQUIRED_ENV);
     const { db } = createDb(DATABASE_URL);
-    const response = await createApp({ db, env }).request('/healthz');
+    const redis = createRedis(REDIS_URL);
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'ok', service: 'api' });
+    try {
+      const response = await createApp({ db, redis, env }).request('/healthz');
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ status: 'ok', service: 'api' });
+    } finally {
+      redis.disconnect();
+    }
   });
 });
 
@@ -25,7 +33,10 @@ describe('parseEnv', () => {
       API_PORT: 4000,
       WEB_ORIGIN: 'http://localhost:3000',
       DATABASE_URL,
+      REDIS_URL,
       SECRETS_ENCRYPTION_KEY,
+      INGEST_RATE_LIMIT_MAX: 60,
+      INGEST_RATE_LIMIT_WINDOW_SECONDS: 60,
     });
   });
 
@@ -33,8 +44,36 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...REQUIRED_ENV, API_PORT: '4100' }).API_PORT).toBe(4100);
   });
 
+  it('coerces valid ingest rate limit values', () => {
+    const parsed = parseEnv({
+      ...REQUIRED_ENV,
+      INGEST_RATE_LIMIT_MAX: '120',
+      INGEST_RATE_LIMIT_WINDOW_SECONDS: '30',
+    });
+
+    expect(parsed.INGEST_RATE_LIMIT_MAX).toBe(120);
+    expect(parsed.INGEST_RATE_LIMIT_WINDOW_SECONDS).toBe(30);
+  });
+
+  it('rejects invalid ingest rate limit values', () => {
+    for (const [name, invalidValue] of [
+      ['INGEST_RATE_LIMIT_MAX', '0'],
+      ['INGEST_RATE_LIMIT_MAX', '-1'],
+      ['INGEST_RATE_LIMIT_MAX', '1.5'],
+      ['INGEST_RATE_LIMIT_MAX', '10001'],
+      ['INGEST_RATE_LIMIT_WINDOW_SECONDS', '0'],
+      ['INGEST_RATE_LIMIT_WINDOW_SECONDS', '3601'],
+    ] as const) {
+      expect(() => parseEnv({ ...REQUIRED_ENV, [name]: invalidValue })).toThrow(
+        'Invalid API environment',
+      );
+    }
+  });
+
   it('rejects a missing DATABASE_URL', () => {
-    expect(() => parseEnv({ SECRETS_ENCRYPTION_KEY })).toThrow('Invalid API environment');
+    expect(() => parseEnv({ REDIS_URL, SECRETS_ENCRYPTION_KEY })).toThrow(
+      'Invalid API environment',
+    );
   });
 
   it('rejects a non-Postgres DATABASE_URL', () => {
@@ -43,8 +82,24 @@ describe('parseEnv', () => {
     ).toThrow('Invalid API environment');
   });
 
+  it('rejects a missing or non-Redis REDIS_URL', () => {
+    expect(() => parseEnv({ DATABASE_URL, SECRETS_ENCRYPTION_KEY })).toThrow(
+      'Invalid API environment',
+    );
+
+    for (const invalidRedisUrl of [
+      'http://localhost:6379/0',
+      'postgresql://localhost:6379/0',
+      'not-a-url',
+    ]) {
+      expect(() => parseEnv({ ...REQUIRED_ENV, REDIS_URL: invalidRedisUrl })).toThrow(
+        'Invalid API environment',
+      );
+    }
+  });
+
   it('rejects a missing, malformed, or wrong-length SECRETS_ENCRYPTION_KEY', () => {
-    expect(() => parseEnv({ DATABASE_URL })).toThrow('Invalid API environment');
+    expect(() => parseEnv({ DATABASE_URL, REDIS_URL })).toThrow('Invalid API environment');
 
     for (const invalidKey of [
       'not-a-key',

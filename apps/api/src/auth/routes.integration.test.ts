@@ -12,20 +12,28 @@ import {
   INVALID_REQUEST_BODY,
   PAYLOAD_TOO_LARGE_BODY,
 } from './routes.js';
+import {
+  closeTestRedis,
+  createTestRedis,
+  flushTestRedis,
+  getTestRedisUrl,
+} from '../testing/redis.js';
 import { hashPassword } from './password.js';
 import { hashSessionToken } from './tokens.js';
 
 const { db, client } = createTestDb();
+const redis = createTestRedis();
 const WEB_ORIGIN = 'http://localhost:3000';
 const PASSWORD = 'correct horse battery staple';
 const SECRETS_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 const env = parseEnv({
   NODE_ENV: 'test',
   DATABASE_URL: getTestDatabaseUrl(),
+  REDIS_URL: getTestRedisUrl(),
   WEB_ORIGIN,
   SECRETS_ENCRYPTION_KEY,
 });
-const app = createApp({ db, env });
+const app = createApp({ db, redis, env });
 
 async function insertUserWithPassword(database: Database) {
   const passwordHash = await hashPassword(PASSWORD);
@@ -98,9 +106,11 @@ async function loginCookie(target: typeof app = app): Promise<string> {
 
 beforeEach(async () => {
   await truncateAllTables(db);
+  await flushTestRedis(redis);
 });
 
 afterAll(async () => {
+  await closeTestRedis(redis);
   await client.end();
 });
 
@@ -167,10 +177,11 @@ describe('POST /api/v1/auth/login', () => {
     const prodEnv = parseEnv({
       NODE_ENV: 'production',
       DATABASE_URL: getTestDatabaseUrl(),
+      REDIS_URL: getTestRedisUrl(),
       WEB_ORIGIN,
       SECRETS_ENCRYPTION_KEY,
     });
-    const prodApp = createApp({ db, env: prodEnv });
+    const prodApp = createApp({ db, redis, env: prodEnv });
 
     const response = await postLogin({ email: user.email, password: PASSWORD }, prodApp);
 
@@ -357,7 +368,7 @@ describe('CORS and security headers', () => {
   it('returns a generic 500 envelope when an unexpected database error occurs', async () => {
     const broken = createTestDb();
     await broken.client.end();
-    const brokenApp = createApp({ db: broken.db, env });
+    const brokenApp = createApp({ db: broken.db, redis, env });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {

@@ -11,6 +11,12 @@ import { hashPassword } from '../auth/password.js';
 import { parseEnv } from '../env.js';
 import { FORBIDDEN_ORIGIN_BODY } from '../security.js';
 import {
+  closeTestRedis,
+  createTestRedis,
+  flushTestRedis,
+  getTestRedisUrl,
+} from '../testing/redis.js';
+import {
   INVALID_REQUEST_BODY,
   INVALID_SOURCE_ID_BODY,
   PAYLOAD_TOO_LARGE_BODY,
@@ -18,6 +24,7 @@ import {
 } from './routes.js';
 
 const { db, client } = createTestDb();
+const redis = createTestRedis();
 const WEB_ORIGIN = 'http://localhost:3000';
 const PASSWORD = 'correct horse battery staple';
 const ENCRYPTION_KEY = Buffer.alloc(32, 7);
@@ -32,10 +39,11 @@ const sourcesResponseSchema = z.object({ sources: z.array(sourceSummarySchema) }
 const env = parseEnv({
   NODE_ENV: 'test',
   DATABASE_URL: getTestDatabaseUrl(),
+  REDIS_URL: getTestRedisUrl(),
   WEB_ORIGIN,
   SECRETS_ENCRYPTION_KEY: ENCRYPTION_KEY.toString('base64'),
 });
-const app = createApp({ db, env });
+const app = createApp({ db, redis, env });
 
 async function insertUser(email: string, name: string) {
   const passwordHash = await hashPassword(PASSWORD);
@@ -113,9 +121,11 @@ async function patchSourceViaApi(
 
 beforeEach(async () => {
   await truncateAllTables(db);
+  await flushTestRedis(redis);
 });
 
 afterAll(async () => {
+  await closeTestRedis(redis);
   await client.end();
 });
 
