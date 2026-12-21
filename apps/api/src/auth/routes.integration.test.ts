@@ -4,6 +4,7 @@ import { createTestDb, getTestDatabaseUrl, truncateAllTables } from '@hooklens/d
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { parseEnv } from '../env.js';
+import { createDeliveryQueue } from '../queue.js';
 import { FORBIDDEN_ORIGIN_BODY, INTERNAL_ERROR_BODY } from '../security.js';
 import { SESSION_COOKIE_NAME } from './cookies.js';
 import { UNAUTHENTICATED_BODY } from './middleware.js';
@@ -23,6 +24,7 @@ import { hashSessionToken } from './tokens.js';
 
 const { db, client } = createTestDb();
 const redis = createTestRedis();
+const deliveryQueue = createDeliveryQueue(getTestRedisUrl());
 const WEB_ORIGIN = 'http://localhost:3000';
 const PASSWORD = 'correct horse battery staple';
 const SECRETS_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
@@ -33,7 +35,7 @@ const env = parseEnv({
   WEB_ORIGIN,
   SECRETS_ENCRYPTION_KEY,
 });
-const app = createApp({ db, redis, env });
+const app = createApp({ db, redis, deliveryQueue, env });
 
 async function insertUserWithPassword(database: Database) {
   const passwordHash = await hashPassword(PASSWORD);
@@ -110,6 +112,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await deliveryQueue.close();
   await closeTestRedis(redis);
   await client.end();
 });
@@ -181,7 +184,7 @@ describe('POST /api/v1/auth/login', () => {
       WEB_ORIGIN,
       SECRETS_ENCRYPTION_KEY,
     });
-    const prodApp = createApp({ db, redis, env: prodEnv });
+    const prodApp = createApp({ db, redis, deliveryQueue, env: prodEnv });
 
     const response = await postLogin({ email: user.email, password: PASSWORD }, prodApp);
 
@@ -368,7 +371,7 @@ describe('CORS and security headers', () => {
   it('returns a generic 500 envelope when an unexpected database error occurs', async () => {
     const broken = createTestDb();
     await broken.client.end();
-    const brokenApp = createApp({ db: broken.db, redis, env });
+    const brokenApp = createApp({ db: broken.db, redis, deliveryQueue, env });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {

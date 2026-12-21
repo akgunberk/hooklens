@@ -13,15 +13,17 @@ import {
   requireTrustedOrigin,
   trustedWebOrigin,
 } from './security.js';
+import type { DeliveryQueue } from './queue.js';
 import { createSourceRoutes } from './sources/routes.js';
 
 export interface AppDeps {
   db: Database;
   redis: Redis;
+  deliveryQueue: DeliveryQueue;
   env: ApiEnv;
 }
 
-export function createApp({ db, redis, env }: AppDeps) {
+export function createApp({ db, redis, deliveryQueue, env }: AppDeps) {
   const app = new Hono<AppEnv>();
   const webOrigin = trustedWebOrigin(env);
 
@@ -46,7 +48,7 @@ export function createApp({ db, redis, env }: AppDeps) {
   app.route('/api/v1/auth', createAuthRoutes({ db, env }));
   app.route('/api/v1/sources', createSourceRoutes({ db, env }));
 
-  app.route('/ingest', createIngestRoutes({ db, redis, env }));
+  app.route('/ingest', createIngestRoutes({ db, redis, deliveryQueue, env }));
 
   app.notFound((c) => c.json(NOT_FOUND_BODY, 404));
 

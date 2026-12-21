@@ -9,6 +9,7 @@ import { SESSION_COOKIE_NAME } from '../auth/cookies.js';
 import { UNAUTHENTICATED_BODY } from '../auth/middleware.js';
 import { hashPassword } from '../auth/password.js';
 import { parseEnv } from '../env.js';
+import { createDeliveryQueue } from '../queue.js';
 import { FORBIDDEN_ORIGIN_BODY } from '../security.js';
 import {
   closeTestRedis,
@@ -25,6 +26,7 @@ import {
 
 const { db, client } = createTestDb();
 const redis = createTestRedis();
+const deliveryQueue = createDeliveryQueue(getTestRedisUrl());
 const WEB_ORIGIN = 'http://localhost:3000';
 const PASSWORD = 'correct horse battery staple';
 const ENCRYPTION_KEY = Buffer.alloc(32, 7);
@@ -43,7 +45,7 @@ const env = parseEnv({
   WEB_ORIGIN,
   SECRETS_ENCRYPTION_KEY: ENCRYPTION_KEY.toString('base64'),
 });
-const app = createApp({ db, redis, env });
+const app = createApp({ db, redis, deliveryQueue, env });
 
 async function insertUser(email: string, name: string) {
   const passwordHash = await hashPassword(PASSWORD);
@@ -125,6 +127,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await deliveryQueue.close();
   await closeTestRedis(redis);
   await client.end();
 });

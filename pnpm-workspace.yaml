@@ -5,6 +5,7 @@ packages:
 allowBuilds:
   esbuild: true
   lefthook: true
+  msgpackr-extract: false
 
 # Refuse package versions published less than 24 hours ago (supply-chain cooldown).
 # Newly published packages are listed in minimumReleaseAgeExclude only after review.

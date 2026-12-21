@@ -14,9 +14,10 @@ describe('GET /healthz', () => {
     const env = parseEnv(REQUIRED_ENV);
     const { db } = createDb(DATABASE_URL);
     const redis = createRedis(REDIS_URL);
+    const deliveryQueue = { add: () => Promise.resolve(undefined) };
 
     try {
-      const response = await createApp({ db, redis, env }).request('/healthz');
+      const response = await createApp({ db, redis, deliveryQueue, env }).request('/healthz');
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ status: 'ok', service: 'api' });
