@@ -76,7 +76,8 @@ who needs to answer quickly:
   global limiter (covers random-token floods), a per-source token bucket with
   burst + refill configurable per source/plan, per-user source quotas, an explicit
   fail-open/fail-closed Redis policy, and load-tested limits with metrics for 429s,
-  Redis latency, and queue lag.
+  Redis latency, and queue lag. Current policy: ingest fails **closed** — fast Redis
+  client timeouts → 500, quota never silently skipped.
 
 ### 4.4 Delivery worker, retries, and replay
 

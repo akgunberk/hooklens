@@ -1,10 +1,12 @@
 import { deliveriesTable, eventsTable, sourcesTable, usersTable } from '@hooklens/db';
 import { createTestDb, getTestDatabaseUrl, truncateAllTables } from '@hooklens/db/testing';
 import { encryptSecret, signRawBodyHeader } from '@hooklens/shared';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../app.js';
 import { parseEnv } from '../env.js';
+import { createRedis } from '../redis.js';
+import { INTERNAL_ERROR_BODY } from '../security.js';
 import {
   closeTestRedis,
   createTestRedis,
@@ -333,5 +335,27 @@ describe('POST /ingest/:ingestToken', () => {
     expect(secondValid.status).toBe(202);
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual(RATE_LIMITED_BODY);
+  });
+
+  it('fails closed with a prompt 500 when Redis is unavailable', async () => {
+    await seedSource();
+    const unavailableRedis = createRedis('redis://127.0.0.1:6399/0');
+    unavailableRedis.on('error', () => undefined);
+    const unavailableApp = createApp({ db, redis: unavailableRedis, env });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      const startedAt = Date.now();
+      const response = await ingestRequest({}, unavailableApp);
+
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual(INTERNAL_ERROR_BODY);
+      expect(Date.now() - startedAt).toBeLessThan(5000);
+      expect(await db.select().from(eventsTable)).toHaveLength(0);
+      expect(await db.select().from(deliveriesTable)).toHaveLength(0);
+    } finally {
+      errorSpy.mockRestore();
+      unavailableRedis.disconnect();
+    }
   });
 });

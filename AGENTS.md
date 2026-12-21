@@ -152,7 +152,8 @@ smallest legitimate fix. Ask before changing any guardrail.
   generic `429`) before Phase 3 is considered done; never log credentials or tokens.
 - Ingest rate limiting must be layered by Phase 4: pre-lookup per-IP/global limiter
   plus per-source token bucket with burst/refill (the `60/60s` fixed window is a demo
-  default only); document Redis failure policy and monitor 429s/queue lag.
+  default only); document Redis failure policy and monitor 429s/queue lag. Current
+  ingest policy: fail closed with fast Redis timeouts (500, no infinite retry hang).
 - Run `pnpm secretlint` and keep dependencies patched; no high/critical audit
   vulnerabilities may ship without a documented, approved exception.
 

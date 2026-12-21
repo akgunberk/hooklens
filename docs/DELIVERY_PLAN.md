@@ -78,8 +78,9 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 - [ ] Ingest abuse hardening: pre-lookup per-IP/global limiter (random-token floods),
       per-source token bucket with burst + refill configurable per source/plan,
       per-user source quota; demo fixed-window `60/60s` documented as placeholder only
-- [ ] Rate-limit failure policy + observability: explicit fail-open vs fail-closed
-      choice, metrics for 429s / Redis latency / queue lag, load-test and tune limits
+- [ ] Rate-limit failure policy + observability: revisit current fail-closed policy
+      (fast Redis timeouts → 500), add metrics for 429s / Redis latency / queue lag,
+      load-test and tune limits
 - [ ] Rate-limit/idempotency/auth edge tests, error envelope polish, request IDs
 - [ ] CLI end-to-end smoke: send signed event → inspect delivery attempts/retries
 - [ ] Backend docs update, ADR updates for any deviations

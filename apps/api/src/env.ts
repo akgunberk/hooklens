@@ -10,7 +10,7 @@ const postgresUrlSchema = z
 
 const redisUrlSchema = z
   .url()
-  .refine((value) => /^rediss?:\/\//.test(value), 'must be a redis:// or rediss:// URL');
+  .refine((value) => /^rediss?:\/\//i.test(value), 'must be a redis:// or rediss:// URL');
 
 /**
  * Environment is validated once at startup. Invalid configuration fails fast

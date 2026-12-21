@@ -95,7 +95,8 @@ export function createIngestRoutes({ db, redis, env }: IngestRouteDeps) {
       }
 
       // Only signed requests consume quota; invalid signatures must not be able to
-      // exhaust a source's rate limit.
+      // exhaust a source's rate limit. Redis failures fail closed (fast 500 via
+      // createRedis timeouts + app.onError); quota is never silently skipped.
       const limit = await checkIngestRateLimit(redis, source.id, {
         max: env.INGEST_RATE_LIMIT_MAX,
         windowSeconds: env.INGEST_RATE_LIMIT_WINDOW_SECONDS,
