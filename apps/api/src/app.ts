@@ -3,23 +3,25 @@ import { healthResponseSchema } from '@hooklens/shared';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
+import type { Redis } from 'ioredis';
 import { createAuthRoutes } from './auth/routes.js';
 import type { ApiEnv, AppEnv } from './env.js';
-import { createSourceRoutes } from './sources/routes.js';
+import { createIngestRoutes } from './ingest/routes.js';
 import {
   INTERNAL_ERROR_BODY,
   NOT_FOUND_BODY,
   requireTrustedOrigin,
   trustedWebOrigin,
 } from './security.js';
-import { createIngestRoutes } from './ingest/routes.js';
+import { createSourceRoutes } from './sources/routes.js';
 
 export interface AppDeps {
   db: Database;
+  redis: Redis;
   env: ApiEnv;
 }
 
-export function createApp({ db, env }: AppDeps) {
+export function createApp({ db, redis, env }: AppDeps) {
   const app = new Hono<AppEnv>();
   const webOrigin = trustedWebOrigin(env);
 
@@ -44,7 +46,7 @@ export function createApp({ db, env }: AppDeps) {
   app.route('/api/v1/auth', createAuthRoutes({ db, env }));
   app.route('/api/v1/sources', createSourceRoutes({ db, env }));
 
-  app.route('/ingest', createIngestRoutes({ db, env }));
+  app.route('/ingest', createIngestRoutes({ db, redis, env }));
 
   app.notFound((c) => c.json(NOT_FOUND_BODY, 404));
 

@@ -3,11 +3,14 @@ import { decryptSecret, verifyWebhookSignature } from '@hooklens/shared';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import type { Redis } from 'ioredis';
 import type { ApiEnv } from '../env.js';
+import { checkIngestRateLimit } from './rate-limit.js';
 import { storeIngestEvent } from './service.js';
 
 export interface IngestRouteDeps {
   db: Database;
+  redis: Redis;
   env: ApiEnv;
 }
 
@@ -21,6 +24,10 @@ export const INVALID_SIGNATURE = {
 
 export const PAYLOAD_TOO_LARGE_BODY = {
   error: { code: 'PAYLOAD_TOO_LARGE', message: 'Payload too large' },
+} as const;
+
+export const RATE_LIMITED_BODY = {
+  error: { code: 'RATE_LIMIT_EXCEEDED', message: 'Rate limit exceeded' },
 } as const;
 
 export const INGEST_BODY_LIMIT_BYTES = 256 * 1024;
@@ -45,7 +52,7 @@ function resolveEventType(headerValue: string | undefined, payload: unknown): st
   return 'unknown';
 }
 
-export function createIngestRoutes({ db, env }: IngestRouteDeps) {
+export function createIngestRoutes({ db, redis, env }: IngestRouteDeps) {
   const routes = new Hono();
   const encryptionKey = Buffer.from(env.SECRETS_ENCRYPTION_KEY, 'base64');
 
@@ -85,6 +92,19 @@ export function createIngestRoutes({ db, env }: IngestRouteDeps) {
 
       if (!verification.ok) {
         return c.json(INVALID_SIGNATURE, 401);
+      }
+
+      // Only signed requests consume quota; invalid signatures must not be able to
+      // exhaust a source's rate limit. Redis failures fail closed (fast 500 via
+      // createRedis timeouts + app.onError); quota is never silently skipped.
+      const limit = await checkIngestRateLimit(redis, source.id, {
+        max: env.INGEST_RATE_LIMIT_MAX,
+        windowSeconds: env.INGEST_RATE_LIMIT_WINDOW_SECONDS,
+      });
+
+      if (!limit.allowed) {
+        c.header('Retry-After', String(limit.retryAfterSeconds));
+        return c.json(RATE_LIMITED_BODY, 429);
       }
 
       let payload: unknown;

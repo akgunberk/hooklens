@@ -8,6 +8,10 @@ const postgresUrlSchema = z
     'must be a postgres:// or postgresql:// URL',
   );
 
+const redisUrlSchema = z
+  .url()
+  .refine((value) => /^rediss?:\/\//i.test(value), 'must be a redis:// or rediss:// URL');
+
 /**
  * Environment is validated once at startup. Invalid configuration fails fast
  * instead of surfacing later as a confusing runtime error.
@@ -26,7 +30,10 @@ const envSchema = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
   DATABASE_URL: postgresUrlSchema,
+  REDIS_URL: redisUrlSchema,
   SECRETS_ENCRYPTION_KEY: encryptionKeySchema,
+  INGEST_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(60),
+  INGEST_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).max(3_600).default(60),
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;

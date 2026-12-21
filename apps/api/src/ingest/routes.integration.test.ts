@@ -1,18 +1,28 @@
 import { deliveriesTable, eventsTable, sourcesTable, usersTable } from '@hooklens/db';
 import { createTestDb, getTestDatabaseUrl, truncateAllTables } from '@hooklens/db/testing';
 import { encryptSecret, signRawBodyHeader } from '@hooklens/shared';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../app.js';
 import { parseEnv } from '../env.js';
+import { createRedis } from '../redis.js';
+import { INTERNAL_ERROR_BODY } from '../security.js';
+import {
+  closeTestRedis,
+  createTestRedis,
+  flushTestRedis,
+  getTestRedisUrl,
+} from '../testing/redis.js';
 import {
   INGEST_BODY_LIMIT_BYTES,
   INVALID_REQUEST,
   INVALID_SIGNATURE,
   PAYLOAD_TOO_LARGE_BODY,
+  RATE_LIMITED_BODY,
 } from './routes.js';
 
 const { db, client } = createTestDb();
+const redis = createTestRedis();
 const WEB_ORIGIN = 'http://localhost:3000';
 const ENCRYPTION_KEY = Buffer.alloc(32, 7);
 const SECRET = 'S'.repeat(43);
@@ -20,13 +30,22 @@ const INGEST_TOKEN = 'T'.repeat(32);
 const DESTINATION_URL = 'http://localhost:4000/mock/destination?fail=2';
 const DEFAULT_BODY = '{"id":"evt_1","type":"invoice.paid","amount":4200}';
 
-const env = parseEnv({
+const baseEnv = {
   NODE_ENV: 'test',
   DATABASE_URL: getTestDatabaseUrl(),
+  REDIS_URL: getTestRedisUrl(),
   WEB_ORIGIN,
   SECRETS_ENCRYPTION_KEY: ENCRYPTION_KEY.toString('base64'),
+};
+const env = parseEnv(baseEnv);
+const app = createApp({ db, redis, env });
+
+const limitedEnv = parseEnv({
+  ...baseEnv,
+  INGEST_RATE_LIMIT_MAX: '2',
+  INGEST_RATE_LIMIT_WINDOW_SECONDS: '3600',
 });
-const app = createApp({ db, env });
+const limitedApp = createApp({ db, redis, env: limitedEnv });
 
 const acceptedResponseSchema = z.object({ eventId: z.uuid(), deliveryId: z.uuid() });
 const duplicateResponseSchema = z.object({ eventId: z.uuid(), duplicate: z.literal(true) });
@@ -64,7 +83,10 @@ interface IngestRequestOptions {
   headers?: Record<string, string>;
 }
 
-async function ingestRequest(options: IngestRequestOptions = {}): Promise<Response> {
+async function ingestRequest(
+  options: IngestRequestOptions = {},
+  target: typeof app = app,
+): Promise<Response> {
   const rawBody = options.rawBody ?? DEFAULT_BODY;
   const headers = new Headers({ 'Content-Type': 'application/json' });
   for (const [name, value] of Object.entries(options.headers ?? {})) {
@@ -81,7 +103,7 @@ async function ingestRequest(options: IngestRequestOptions = {}): Promise<Respon
     headers.set('X-Hooklens-Signature', signature);
   }
 
-  return app.request(`/ingest/${options.token ?? INGEST_TOKEN}`, {
+  return target.request(`/ingest/${options.token ?? INGEST_TOKEN}`, {
     method: 'POST',
     headers,
     body: rawBody,
@@ -90,9 +112,11 @@ async function ingestRequest(options: IngestRequestOptions = {}): Promise<Respon
 
 beforeEach(async () => {
   await truncateAllTables(db);
+  await flushTestRedis(redis);
 });
 
 afterAll(async () => {
+  await closeTestRedis(redis);
   await client.end();
 });
 
@@ -271,5 +295,67 @@ describe('POST /ingest/:ingestToken', () => {
     expect(eventTypes.get(bodies[0]?.eventId ?? '')).toBe('header.event');
     expect(eventTypes.get(bodies[1]?.eventId ?? '')).toBe('payment.succeeded');
     expect(eventTypes.get(bodies[2]?.eventId ?? '')).toBe('unknown');
+  });
+
+  it('returns 429 with Retry-After after exceeding the per-source rate limit', async () => {
+    await seedSource();
+
+    const first = await ingestRequest({}, limitedApp);
+    const second = await ingestRequest({}, limitedApp);
+    const third = await ingestRequest({}, limitedApp);
+
+    expect(first.status).toBe(202);
+    expect(second.status).toBe(202);
+    expect(third.status).toBe(429);
+    expect(await third.json()).toEqual(RATE_LIMITED_BODY);
+
+    const retryAfter = third.headers.get('retry-after');
+    expect(retryAfter).toMatch(/^\d+$/);
+    const retryAfterSeconds = Number(retryAfter);
+    expect(retryAfterSeconds).toBeGreaterThan(0);
+    expect(retryAfterSeconds).toBeLessThanOrEqual(3600);
+
+    expect(await db.select().from(eventsTable)).toHaveLength(2);
+    expect(await db.select().from(deliveriesTable)).toHaveLength(2);
+  });
+
+  it('does not consume quota for unsigned or invalidly signed requests', async () => {
+    await seedSource();
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const invalid = await ingestRequest({ signature: null }, limitedApp);
+      expect(invalid.status).toBe(401);
+    }
+
+    const firstValid = await ingestRequest({}, limitedApp);
+    const secondValid = await ingestRequest({}, limitedApp);
+    const limited = await ingestRequest({}, limitedApp);
+
+    expect(firstValid.status).toBe(202);
+    expect(secondValid.status).toBe(202);
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual(RATE_LIMITED_BODY);
+  });
+
+  it('fails closed with a prompt 500 when Redis is unavailable', async () => {
+    await seedSource();
+    const unavailableRedis = createRedis('redis://127.0.0.1:6399/0');
+    unavailableRedis.on('error', () => undefined);
+    const unavailableApp = createApp({ db, redis: unavailableRedis, env });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      const startedAt = Date.now();
+      const response = await ingestRequest({}, unavailableApp);
+
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual(INTERNAL_ERROR_BODY);
+      expect(Date.now() - startedAt).toBeLessThan(5000);
+      expect(await db.select().from(eventsTable)).toHaveLength(0);
+      expect(await db.select().from(deliveriesTable)).toHaveLength(0);
+    } finally {
+      errorSpy.mockRestore();
+      unavailableRedis.disconnect();
+    }
   });
 });

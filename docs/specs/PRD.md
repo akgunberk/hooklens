@@ -60,15 +60,24 @@ who needs to answer quickly:
   - `X-Hooklens-Signature: t=<unix-seconds>,v1=<hex hmac-sha256(secret, "<t>.<rawBody>")>`
   - optional `X-Hooklens-Event: <event-type>`
   - optional `Idempotency-Key: <key>`
-- Checks, in order: content type/size limit, rate limit, JSON parsing (size-bounded),
-  signature presence/format, timestamp skew (5 minutes), HMAC in constant time,
-  idempotency, then persistence.
+- Checks, in order: body size limit, source lookup by ingest token, secret
+  decryption + signature/timestamp verification (5-minute window, constant-time
+  HMAC), per-source rate limit, JSON parsing, idempotency, then persistence.
+  Signature/token failures share one generic `401`; signed requests over the limit
+  return `429` with `Retry-After`.
 - Valid new event: store event + pending delivery, enqueue a BullMQ job, publish a
   realtime event, return `202 { eventId, deliveryId }`.
 - Duplicate `(source, idempotency key)`: return `200 { eventId, duplicate: true }`
   and do **not** enqueue another delivery.
 - Invalid/expired signature → `401`; oversize → `413`; rate limited → `429` with
   `Retry-After`; malformed JSON → `400`. Errors never reveal whether a token exists.
+- **Rate-limit hardening (Phase 4):** the `60 req / 60s` per-source fixed window is a
+  configurable demo default, not production sizing. Harden with a pre-lookup per-IP +
+  global limiter (covers random-token floods), a per-source token bucket with
+  burst + refill configurable per source/plan, per-user source quotas, an explicit
+  fail-open/fail-closed Redis policy, and load-tested limits with metrics for 429s,
+  Redis latency, and queue lag. Current policy: ingest fails **closed** — fast Redis
+  client timeouts → 500, quota never silently skipped.
 
 ### 4.4 Delivery worker, retries, and replay
 

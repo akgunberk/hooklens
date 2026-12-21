@@ -55,8 +55,11 @@ to implement and explain.
 ### Input handling and DoS limits
 
 - Zod validates env at boot and every HTTP/queue boundary (body, params, query).
-- Raw ingest body is size-limited (default 256 KiB) and content-type checked before
-  parsing; rate limit per ingest token via Redis writes `429` + `Retry-After`.
+- Raw ingest body is size-limited (default 256 KiB). Demo default rate limit is a
+  fixed window `60 req / 60s` per source via Redis after signature verification,
+  writing `429` + `Retry-After`. Phase 4 hardening adds a pre-lookup per-IP/global
+  limiter, a per-source token bucket with configurable burst/refill, per-user source
+  quotas, an explicit Redis-failure policy, metrics, and load-tested defaults.
 - Postgres access uses Drizzle parameterized queries (no string-built SQL).
 - JSON payloads are stored as data and rendered as text/tree components; raw HTML
   injection is forbidden (`dangerouslySetInnerHTML` not allowed).
