@@ -34,6 +34,9 @@ const envSchema = z.object({
   SECRETS_ENCRYPTION_KEY: encryptionKeySchema,
   INGEST_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(60),
   INGEST_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).max(3_600).default(60),
+  DELIVERY_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(4),
+  DELIVERY_BACKOFF_MS: z.coerce.number().int().min(1).max(60_000).default(1000),
+  DELIVERY_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1).max(120_000).default(5000),
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;

@@ -38,7 +38,39 @@ describe('parseEnv', () => {
       SECRETS_ENCRYPTION_KEY,
       INGEST_RATE_LIMIT_MAX: 60,
       INGEST_RATE_LIMIT_WINDOW_SECONDS: 60,
+      DELIVERY_MAX_ATTEMPTS: 4,
+      DELIVERY_BACKOFF_MS: 1000,
+      DELIVERY_REQUEST_TIMEOUT_MS: 5000,
     });
+  });
+
+  it('coerces valid delivery retry settings', () => {
+    const parsed = parseEnv({
+      ...REQUIRED_ENV,
+      DELIVERY_MAX_ATTEMPTS: '3',
+      DELIVERY_BACKOFF_MS: '250',
+      DELIVERY_REQUEST_TIMEOUT_MS: '1500',
+    });
+
+    expect(parsed.DELIVERY_MAX_ATTEMPTS).toBe(3);
+    expect(parsed.DELIVERY_BACKOFF_MS).toBe(250);
+    expect(parsed.DELIVERY_REQUEST_TIMEOUT_MS).toBe(1500);
+  });
+
+  it('rejects invalid delivery retry settings', () => {
+    for (const [name, invalidValue] of [
+      ['DELIVERY_MAX_ATTEMPTS', '0'],
+      ['DELIVERY_MAX_ATTEMPTS', '11'],
+      ['DELIVERY_MAX_ATTEMPTS', '1.5'],
+      ['DELIVERY_BACKOFF_MS', '0'],
+      ['DELIVERY_BACKOFF_MS', '60001'],
+      ['DELIVERY_REQUEST_TIMEOUT_MS', '0'],
+      ['DELIVERY_REQUEST_TIMEOUT_MS', '120001'],
+    ] as const) {
+      expect(() => parseEnv({ ...REQUIRED_ENV, [name]: invalidValue })).toThrow(
+        'Invalid API environment',
+      );
+    }
   });
 
   it('coerces a valid API_PORT string to a number', () => {

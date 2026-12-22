@@ -22,9 +22,10 @@ the backend is real and production-shaped.
   headers), idempotent demo seed (demo user + Payments/GitHub sources with encrypted
   signing secrets), owner-scoped sources API (`/api/v1/sources` list/create/detail/update).
 - **Phase 3 (in progress)** — signed webhook ingest core, Redis per-source rate
-  limiting, and BullMQ job enqueue (jobId = deliveryId) done. Pending: worker +
-  retries/backoff, SSE, replay/event APIs, test-event endpoint, CLI sender, login
-  brute-force protection.
+  limiting, BullMQ enqueue (jobId = deliveryId), delivery worker with signed
+  forwarding, attempt rows, exponential backoff/retries, timeouts, and demo receiver
+  `/mock/destination?fail=N` done. Pending: SSE, replay/event APIs, test-event
+  endpoint, CLI sender, login brute-force protection.
 - **Phase 4+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
 
 Postgres integration tests are wired (`pnpm db:test:reset && pnpm test:integration`,

@@ -15,6 +15,7 @@ import {
 } from './security.js';
 import type { DeliveryQueue } from './queue.js';
 import { createSourceRoutes } from './sources/routes.js';
+import { createMockRoutes } from './mock/routes.js';
 
 export interface AppDeps {
   db: Database;
@@ -49,6 +50,7 @@ export function createApp({ db, redis, deliveryQueue, env }: AppDeps) {
   app.route('/api/v1/sources', createSourceRoutes({ db, env }));
 
   app.route('/ingest', createIngestRoutes({ db, redis, deliveryQueue, env }));
+  app.route('/mock', createMockRoutes());
 
   app.notFound((c) => c.json(NOT_FOUND_BODY, 404));
 
