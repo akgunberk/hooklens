@@ -35,9 +35,9 @@
     "lefthook": "^2.3.3",
     "prettier": "catalog:",
     "secretlint": "^14.1.0",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.75.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "catalog:"
   }
 }
