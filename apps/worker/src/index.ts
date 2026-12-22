@@ -13,9 +13,8 @@ worker.on('error', (error) => {
   console.error(`[worker] error: ${error.message}`);
 });
 
-console.info(
-  `[worker] listening (environment=${env.NODE_ENV}, concurrency=${env.WORKER_CONCURRENCY})`,
-);
+// Never interpolate env values into logs (CodeQL clear-text logging rule).
+console.info('[worker] listening');
 
 let shuttingDown = false;
 
@@ -27,9 +26,17 @@ async function shutdown(signal: string): Promise<void> {
   await client.end();
 }
 
+function handleSignal(signal: string): void {
+  void shutdown(signal).catch((error: unknown) => {
+    const summary = error instanceof Error ? error.message : 'unknown error';
+    console.error(`[worker] shutdown failed: ${summary}`);
+    process.exitCode = 1;
+  });
+}
+
 process.once('SIGINT', () => {
-  void shutdown('SIGINT');
+  handleSignal('SIGINT');
 });
 process.once('SIGTERM', () => {
-  void shutdown('SIGTERM');
+  handleSignal('SIGTERM');
 });

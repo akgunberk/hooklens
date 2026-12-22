@@ -19,7 +19,7 @@ export function createDeliveryQueue(
   options: DeliveryQueueOptions = { maxAttempts: 4, backoffMs: 1000 },
 ): Queue<DeliveryJobData> {
   return new Queue<DeliveryJobData>(DELIVERY_QUEUE_NAME, {
-    connection: { url: redisUrl },
+    connection: { url: redisUrl, maxRetriesPerRequest: null },
     defaultJobOptions: {
       attempts: options.maxAttempts,
       backoff: { type: 'exponential', delay: options.backoffMs },

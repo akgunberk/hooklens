@@ -30,6 +30,43 @@ function truncate(value: string, maxLength: number): string {
   return value.length > maxLength ? value.slice(0, maxLength) : value;
 }
 
+/**
+ * Reads at most maxLength characters from a response stream, cancelling the rest.
+ * Avoids buffering a huge/slow destination body in worker memory.
+ */
+async function readBoundedText(response: Response, maxLength: number): Promise<string> {
+  if (response.body === null) {
+    return '';
+  }
+
+  const reader = response.body.getReader() as ReadableStreamDefaultReader<Uint8Array>;
+  const decoder = new TextDecoder();
+  let text = '';
+  let truncated = false;
+
+  try {
+    while (text.length <= maxLength) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      text += decoder.decode(chunk.value, { stream: true });
+      if (text.length > maxLength) {
+        truncated = true;
+        break;
+      }
+    }
+    if (!truncated) {
+      text += decoder.decode();
+    }
+  } finally {
+    if (truncated) {
+      await reader.cancel();
+    }
+    reader.releaseLock();
+  }
+
+  return text.slice(0, maxLength);
+}
+
 export function createDeliveryProcessor({
   db,
   env,
@@ -54,7 +91,6 @@ export function createDeliveryProcessor({
       .select({
         deliveryId: deliveriesTable.id,
         destinationUrl: deliveriesTable.destinationUrl,
-        maxAttempts: deliveriesTable.maxAttempts,
         eventId: eventsTable.id,
         eventRawBody: eventsTable.rawBody,
         signingSecretCiphertext: sourcesTable.signingSecretCiphertext,
@@ -69,7 +105,9 @@ export function createDeliveryProcessor({
       throw new UnrecoverableError(`delivery ${deliveryId} not found`);
     }
 
-    const maxAttempts = job.opts.attempts ?? record.maxAttempts;
+    // BullMQ's own attempts setting is the single source of truth for retries;
+    // otherwise DB status could say "retrying" while BullMQ marks the job failed.
+    const maxAttempts = job.opts.attempts ?? 1;
     const startedAt = new Date();
 
     const [attempt] = await db
@@ -104,6 +142,7 @@ export function createDeliveryProcessor({
 
       const response = await fetchImpl(record.destinationUrl, {
         method: 'POST',
+        redirect: 'manual',
         headers: {
           'Content-Type': 'application/json',
           'X-Hooklens-Event-Id': record.eventId,
@@ -116,8 +155,7 @@ export function createDeliveryProcessor({
       });
 
       responseStatus = response.status;
-      const responseBody = await response.text();
-      responseSnippet = truncate(responseBody, MAX_RESPONSE_SNIPPET_LENGTH);
+      responseSnippet = await readBoundedText(response, MAX_RESPONSE_SNIPPET_LENGTH);
       succeeded = response.ok;
       if (!succeeded) {
         errorMessage = `HTTP ${String(response.status)}`;

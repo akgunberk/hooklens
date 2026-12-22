@@ -39,7 +39,7 @@ const env = parseEnv({
   REDIS_URL: getTestRedisUrl(),
   SECRETS_ENCRYPTION_KEY: ENCRYPTION_KEY.toString('base64'),
   DELIVERY_MAX_ATTEMPTS: '3',
-  DELIVERY_BACKOFF_MS: '40',
+  DELIVERY_BACKOFF_MS: '200',
   DELIVERY_REQUEST_TIMEOUT_MS: '150',
 });
 
@@ -56,6 +56,7 @@ interface ReceivedRequest {
 interface ReceiverResponse {
   status: number;
   body?: string;
+  headers?: Record<string, string>;
   delayMs?: number;
 }
 
@@ -83,7 +84,10 @@ async function startReceiver(
       requests.push(request);
       const result = responder(request, requests.length - 1);
       const send = (): void => {
-        res.writeHead(result.status, { 'Content-Type': 'application/json' });
+        res.writeHead(result.status, {
+          'Content-Type': 'application/json',
+          ...(result.headers ?? {}),
+        });
         res.end(result.body ?? '{}');
       };
 
@@ -169,7 +173,7 @@ async function seedDelivery(destinationUrl: string) {
 async function enqueueDeliveryJob(
   deliveryId: string,
   attempts: number,
-  backoffMs = 20,
+  backoffMs = 200,
 ): Promise<void> {
   await queue.add(
     DELIVERY_JOB_NAME,
@@ -188,6 +192,16 @@ async function waitForDeliveryStatus(deliveryId: string, status: string): Promis
       expect(row?.status).toBe(status);
     },
     { timeout: 8000, interval: 25 },
+  );
+}
+
+async function waitForJobState(jobId: string, state: string): Promise<void> {
+  await vi.waitFor(
+    async () => {
+      const job = await queue.getJob(jobId);
+      expect(await job?.getState()).toBe(state);
+    },
+    { timeout: 5000, interval: 25 },
   );
 }
 
@@ -220,6 +234,7 @@ describe('delivery worker', () => {
       const seeded = await seedDelivery(receiver.url);
       await enqueueDeliveryJob(seeded.deliveryId, 3);
       await waitForDeliveryStatus(seeded.deliveryId, 'delivered');
+      await waitForJobState(seeded.deliveryId, 'completed');
 
       expect(receiver.requests).toHaveLength(1);
       const request = receiver.requests[0];
@@ -275,6 +290,7 @@ describe('delivery worker', () => {
       const seeded = await seedDelivery(receiver.url);
       await enqueueDeliveryJob(seeded.deliveryId, 3);
       await waitForDeliveryStatus(seeded.deliveryId, 'delivered');
+      await waitForJobState(seeded.deliveryId, 'completed');
 
       expect(receiver.requests).toHaveLength(3);
       expect(receiver.requests.map((request) => request.headers['x-hooklens-attempt'])).toEqual([
@@ -310,6 +326,7 @@ describe('delivery worker', () => {
       const seeded = await seedDelivery(receiver.url);
       await enqueueDeliveryJob(seeded.deliveryId, 2);
       await waitForDeliveryStatus(seeded.deliveryId, 'failed');
+      await waitForJobState(seeded.deliveryId, 'failed');
 
       expect(receiver.requests).toHaveLength(2);
       const attempts = await attemptsFor(seeded.deliveryId);
@@ -342,6 +359,7 @@ describe('delivery worker', () => {
       const seeded = await seedDelivery(receiver.url);
       await enqueueDeliveryJob(seeded.deliveryId, 1);
       await waitForDeliveryStatus(seeded.deliveryId, 'failed');
+      await waitForJobState(seeded.deliveryId, 'failed');
 
       const attempts = await attemptsFor(seeded.deliveryId);
       expect(attempts).toHaveLength(1);
@@ -355,6 +373,105 @@ describe('delivery worker', () => {
       expect(delivery?.lastError).toMatch(/Timeout/i);
       expect(delivery?.attemptCount).toBe(1);
       expect(delivery?.status).toBe('failed');
+    } finally {
+      await receiver.close();
+    }
+  });
+
+  it('marks the delivery retrying with nextAttemptAt between attempts', async () => {
+    const receiver = await startReceiver((_request, index) =>
+      index === 0
+        ? { status: 500, body: '{"error":"down"}' }
+        : { status: 200, body: '{"received":true}' },
+    );
+
+    try {
+      const seeded = await seedDelivery(receiver.url);
+      await enqueueDeliveryJob(seeded.deliveryId, 2, 300);
+
+      await vi.waitFor(
+        async () => {
+          const [delivery] = await db
+            .select()
+            .from(deliveriesTable)
+            .where(eq(deliveriesTable.id, seeded.deliveryId));
+          expect(delivery?.status).toBe('retrying');
+          expect(delivery?.attemptCount).toBe(1);
+          expect(delivery?.lastError).toBe('HTTP 500');
+          expect(delivery?.nextAttemptAt).toBeInstanceOf(Date);
+          expect((delivery?.nextAttemptAt?.getTime() ?? 0) > Date.now()).toBe(true);
+        },
+        { timeout: 3000, interval: 10 },
+      );
+
+      await waitForDeliveryStatus(seeded.deliveryId, 'delivered');
+      await waitForJobState(seeded.deliveryId, 'completed');
+    } finally {
+      await receiver.close();
+    }
+  });
+
+  it('truncates large destination responses to the snippet cap', async () => {
+    const receiver = await startReceiver(() => ({ status: 200, body: 'x'.repeat(5000) }));
+
+    try {
+      const seeded = await seedDelivery(receiver.url);
+      await enqueueDeliveryJob(seeded.deliveryId, 1);
+      await waitForDeliveryStatus(seeded.deliveryId, 'delivered');
+      await waitForJobState(seeded.deliveryId, 'completed');
+
+      const attempts = await attemptsFor(seeded.deliveryId);
+      expect(attempts[0]?.responseSnippet).toBe('x'.repeat(500));
+      expect(attempts[0]?.responseSnippet).toHaveLength(500);
+    } finally {
+      await receiver.close();
+    }
+  });
+
+  it('does not follow destination redirects', async () => {
+    const receiver = await startReceiver(() => ({
+      status: 302,
+      headers: { Location: 'http://127.0.0.1:1/never' },
+    }));
+
+    try {
+      const seeded = await seedDelivery(receiver.url);
+      await enqueueDeliveryJob(seeded.deliveryId, 1);
+      await waitForDeliveryStatus(seeded.deliveryId, 'failed');
+      await waitForJobState(seeded.deliveryId, 'failed');
+
+      expect(receiver.requests).toHaveLength(1);
+      const attempts = await attemptsFor(seeded.deliveryId);
+      expect(attempts[0]).toMatchObject({ statusCode: 302, error: 'HTTP 302' });
+      const [delivery] = await db
+        .select()
+        .from(deliveriesTable)
+        .where(eq(deliveriesTable.id, seeded.deliveryId));
+      expect(delivery?.lastError).toBe('HTTP 302');
+    } finally {
+      await receiver.close();
+    }
+  });
+
+  it('treats a job without attempts as a single attempt (BullMQ is source of truth)', async () => {
+    const receiver = await startReceiver(() => ({ status: 500, body: '{"error":"down"}' }));
+
+    try {
+      const seeded = await seedDelivery(receiver.url);
+      await queue.add(
+        DELIVERY_JOB_NAME,
+        { deliveryId: seeded.deliveryId },
+        { jobId: seeded.deliveryId },
+      );
+      await waitForDeliveryStatus(seeded.deliveryId, 'failed');
+      await waitForJobState(seeded.deliveryId, 'failed');
+
+      expect(receiver.requests).toHaveLength(1);
+      const [delivery] = await db
+        .select()
+        .from(deliveriesTable)
+        .where(eq(deliveriesTable.id, seeded.deliveryId));
+      expect(delivery).toMatchObject({ status: 'failed', attemptCount: 1, nextAttemptAt: null });
     } finally {
       await receiver.close();
     }
