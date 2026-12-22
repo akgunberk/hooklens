@@ -65,12 +65,13 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 - [x] Raw-body ingest endpoint with HMAC + timestamp verification, size limit, rate
       limiting, idempotency, BullMQ enqueue after commit (jobId = deliveryId);
       integration tests for 202/200/400/401/413/429 and queued jobs
-- [ ] BullMQ queue + worker: signing, forwarding, timeouts, attempt records,
-      exponential backoff, final failure; integration tests
+- [x] BullMQ queue + worker: signing, forwarding, timeouts, attempt records,
+      exponential backoff, final failure; worker integration tests
 - [ ] Replay endpoint + new delivery cycle; integration tests
 - [ ] Redis pub/sub publisher + SSE endpoint with session filtering, heartbeat, clean
       disconnect; overview/list/detail APIs with cursor pagination + filters
-- [ ] Demo receiver `/mock/destination?fail=N`; test-event endpoint; signed CLI sender
+- [x] Demo receiver `/mock/destination?fail=N` (attempt-based 500/200, capped fail)
+- [ ] Test-event endpoint; signed CLI sender
 - [ ] Login brute-force protection: Redis-backed rate limiting per IP + per email
       (window + backoff), generic `429` without account enumeration, integration tests
 

@@ -343,6 +343,21 @@ importers:
 
   apps/worker:
     dependencies:
+      '@hooklens/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@hooklens/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      bullmq:
+        specifier: ^6.9.0
+        version: 6.9.0(ioredis@6.2.0(supports-color@7.2.0))
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(postgres@4.3.0)
+      ioredis:
+        specifier: ^6.2.0
+        version: 6.2.0(supports-color@7.2.0)
       zod:
         specifier: 'catalog:'
         version: 4.6.7

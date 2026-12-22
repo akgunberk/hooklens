@@ -9,9 +9,23 @@ export interface DeliveryQueue {
   add(name: string, data: DeliveryJobData, opts?: { jobId?: string }): Promise<unknown>;
 }
 
-export function createDeliveryQueue(redisUrl: string): Queue<DeliveryJobData> {
+export interface DeliveryQueueOptions {
+  maxAttempts: number;
+  backoffMs: number;
+}
+
+export function createDeliveryQueue(
+  redisUrl: string,
+  options: DeliveryQueueOptions = { maxAttempts: 4, backoffMs: 1000 },
+): Queue<DeliveryJobData> {
   return new Queue<DeliveryJobData>(DELIVERY_QUEUE_NAME, {
     connection: { url: redisUrl },
+    defaultJobOptions: {
+      attempts: options.maxAttempts,
+      backoff: { type: 'exponential', delay: options.backoffMs },
+      removeOnComplete: { age: 24 * 60 * 60, count: 1000 },
+      removeOnFail: { age: 7 * 24 * 60 * 60, count: 5000 },
+    },
   });
 }
 
