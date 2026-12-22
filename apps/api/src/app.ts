@@ -6,6 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Redis } from 'ioredis';
 import { createAuthRoutes } from './auth/routes.js';
 import type { ApiEnv, AppEnv } from './env.js';
+import { createEventRoutes, createOverviewRoutes } from './events/routes.js';
 import { createIngestRoutes } from './ingest/routes.js';
 import {
   INTERNAL_ERROR_BODY,
@@ -48,6 +49,8 @@ export function createApp({ db, redis, deliveryQueue, env }: AppDeps) {
 
   app.route('/api/v1/auth', createAuthRoutes({ db, env }));
   app.route('/api/v1/sources', createSourceRoutes({ db, env }));
+  app.route('/api/v1/events', createEventRoutes({ db, deliveryQueue, env }));
+  app.route('/api/v1/overview', createOverviewRoutes({ db }));
 
   app.route('/ingest', createIngestRoutes({ db, redis, deliveryQueue, env }));
   app.route('/mock', createMockRoutes());
