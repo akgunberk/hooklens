@@ -8,8 +8,8 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 | Day | Focus                                         | Status      |
 | --- | --------------------------------------------- | ----------- |
 | 1   | Foundation and guardrails                     | Complete    |
-| 2   | Backend data + auth                           | Not started |
-| 3   | Ingest + delivery + SSE                       | Not started |
+| 2   | Backend data + auth                           | Complete    |
+| 3   | Ingest + delivery + SSE                       | In progress |
 | 4   | Backend hardening + checkpoint                | Not started |
 | 5   | Frontend foundation                           | Not started |
 | 6   | Inbox read path + visual checkpoint           | Not started |
@@ -67,9 +67,10 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
       integration tests for 202/200/400/401/413/429 and queued jobs
 - [x] BullMQ queue + worker: signing, forwarding, timeouts, attempt records,
       exponential backoff, final failure; worker integration tests
-- [ ] Replay endpoint + new delivery cycle; integration tests
+- [x] Replay endpoint + new delivery cycle; integration tests
+- [x] Overview/list/detail APIs with cursor pagination + filters; integration tests
 - [ ] Redis pub/sub publisher + SSE endpoint with session filtering, heartbeat, clean
-      disconnect; overview/list/detail APIs with cursor pagination + filters
+      disconnect
 - [x] Demo receiver `/mock/destination?fail=N` (attempt-based 500/200, capped fail)
 - [ ] Test-event endpoint; signed CLI sender
 - [ ] Login brute-force protection: Redis-backed rate limiting per IP + per email

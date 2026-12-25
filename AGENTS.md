@@ -24,7 +24,8 @@ the backend is real and production-shaped.
 - **Phase 3 (in progress)** — signed webhook ingest core, Redis per-source rate
   limiting, BullMQ enqueue (jobId = deliveryId), delivery worker with signed
   forwarding, attempt rows, exponential backoff/retries, timeouts, and demo receiver
-  `/mock/destination?fail=N` done. Pending: SSE, replay/event APIs, test-event
+  `/mock/destination?fail=N` done. Replay + owner-scoped event read APIs
+  (list/detail/overview, keyset cursor, filters) done. Pending: SSE, test-event
   endpoint, CLI sender, login brute-force protection.
 - **Phase 4+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
 
