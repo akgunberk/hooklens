@@ -1,10 +1,13 @@
 import { createTestDb, getTestDatabaseUrl } from '@hooklens/db/testing';
 import { UnrecoverableError } from 'bullmq';
+import { Redis } from 'ioredis';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createDeliveryProcessor } from './delivery.js';
 import { parseEnv } from './env.js';
 
 const { db, client } = createTestDb();
+// Never connects: these cases are rejected before anything is published.
+const redis = new Redis({ lazyConnect: true });
 const env = parseEnv({
   NODE_ENV: 'test',
   DATABASE_URL: getTestDatabaseUrl(),
@@ -18,7 +21,7 @@ afterAll(async () => {
 
 describe('createDeliveryProcessor', () => {
   it('rejects invalid job data as unrecoverable before touching the database', async () => {
-    const processDelivery = createDeliveryProcessor({ db, env });
+    const processDelivery = createDeliveryProcessor({ db, redis, env });
 
     await expect(
       processDelivery({
@@ -30,7 +33,7 @@ describe('createDeliveryProcessor', () => {
   });
 
   it('rejects malformed job data shapes as unrecoverable', async () => {
-    const processDelivery = createDeliveryProcessor({ db, env });
+    const processDelivery = createDeliveryProcessor({ db, redis, env });
 
     await expect(
       processDelivery({ data: null, attemptsMade: 0, opts: { attempts: 1 } }),

@@ -1,5 +1,10 @@
 import { sourcesTable, type Database } from '@hooklens/db';
-import { decryptSecret, verifyWebhookSignature } from '@hooklens/shared';
+import {
+  decryptSecret,
+  REALTIME_CHANNEL,
+  verifyWebhookSignature,
+  type RealtimeMessage,
+} from '@hooklens/shared';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -116,10 +121,11 @@ export function createIngestRoutes({ db, redis, deliveryQueue, env }: IngestRout
         return c.json(INVALID_REQUEST, 400);
       }
 
+      const eventType = resolveEventType(c.req.header('X-Hooklens-Event'), payload);
       const result = await storeIngestEvent(db, {
         sourceId: source.id,
         destinationUrl: source.destinationUrl,
-        eventType: resolveEventType(c.req.header('X-Hooklens-Event'), payload),
+        eventType,
         idempotencyKey: c.req.header('Idempotency-Key')?.trim() ?? null,
         headers: Object.fromEntries(c.req.raw.headers.entries()),
         payload,
@@ -128,6 +134,25 @@ export function createIngestRoutes({ db, redis, deliveryQueue, env }: IngestRout
 
       if (result.duplicate) {
         return c.json({ eventId: result.eventId, duplicate: true }, 200);
+      }
+
+      const message: RealtimeMessage = {
+        type: 'event.created',
+        eventType,
+        sourceId: source.id,
+        eventId: result.eventId,
+        deliveryId: result.deliveryId,
+        receivedAt: result.receivedAt.toISOString(),
+        status: 'pending',
+        sizeBytes: Buffer.byteLength(rawBody),
+      };
+
+      try {
+        await redis.publish(REALTIME_CHANNEL, JSON.stringify(message));
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? `${error.name}: ${error.message}` : 'unknown publish error';
+        console.error(`[realtime] event created message failed to be published: ${errorMessage}`);
       }
 
       await enqueueDelivery(deliveryQueue, result.deliveryId);

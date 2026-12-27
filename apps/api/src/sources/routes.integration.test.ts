@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../app.js';
+import { createRealTimeHub } from '../stream/service.js';
 import { SESSION_COOKIE_NAME } from '../auth/cookies.js';
 import { UNAUTHENTICATED_BODY } from '../auth/middleware.js';
 import { hashPassword } from '../auth/password.js';
@@ -45,7 +46,7 @@ const env = parseEnv({
   WEB_ORIGIN,
   SECRETS_ENCRYPTION_KEY: ENCRYPTION_KEY.toString('base64'),
 });
-const app = createApp({ db, redis, deliveryQueue, env });
+const app = createApp({ realtimeHub: createRealTimeHub(), db, redis, deliveryQueue, env });
 
 async function insertUser(email: string, name: string) {
   const passwordHash = await hashPassword(PASSWORD);

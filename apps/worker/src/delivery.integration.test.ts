@@ -46,7 +46,7 @@ const env = parseEnv({
 const queue = new Queue<DeliveryJobData>(DELIVERY_QUEUE_NAME, {
   connection: { url: getTestRedisUrl(), maxRetriesPerRequest: null },
 });
-const worker = createDeliveryWorker({ db, env });
+const worker = createDeliveryWorker({ db, redis, env });
 
 interface ReceivedRequest {
   headers: IncomingHttpHeaders;

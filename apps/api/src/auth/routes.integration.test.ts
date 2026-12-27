@@ -3,6 +3,7 @@ import { sessionsTable, usersTable } from '@hooklens/db';
 import { createTestDb, getTestDatabaseUrl, truncateAllTables } from '@hooklens/db/testing';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
+import { createRealTimeHub } from '../stream/service.js';
 import { parseEnv } from '../env.js';
 import { createDeliveryQueue } from '../queue.js';
 import { FORBIDDEN_ORIGIN_BODY, INTERNAL_ERROR_BODY } from '../security.js';
@@ -35,7 +36,7 @@ const env = parseEnv({
   WEB_ORIGIN,
   SECRETS_ENCRYPTION_KEY,
 });
-const app = createApp({ db, redis, deliveryQueue, env });
+const app = createApp({ realtimeHub: createRealTimeHub(), db, redis, deliveryQueue, env });
 
 async function insertUserWithPassword(database: Database) {
   const passwordHash = await hashPassword(PASSWORD);
@@ -184,7 +185,13 @@ describe('POST /api/v1/auth/login', () => {
       WEB_ORIGIN,
       SECRETS_ENCRYPTION_KEY,
     });
-    const prodApp = createApp({ db, redis, deliveryQueue, env: prodEnv });
+    const prodApp = createApp({
+      realtimeHub: createRealTimeHub(),
+      db,
+      redis,
+      deliveryQueue,
+      env: prodEnv,
+    });
 
     const response = await postLogin({ email: user.email, password: PASSWORD }, prodApp);
 
@@ -371,7 +378,13 @@ describe('CORS and security headers', () => {
   it('returns a generic 500 envelope when an unexpected database error occurs', async () => {
     const broken = createTestDb();
     await broken.client.end();
-    const brokenApp = createApp({ db: broken.db, redis, deliveryQueue, env });
+    const brokenApp = createApp({
+      realtimeHub: createRealTimeHub(),
+      db: broken.db,
+      redis,
+      deliveryQueue,
+      env,
+    });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {

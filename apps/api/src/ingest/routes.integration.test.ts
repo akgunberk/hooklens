@@ -4,6 +4,7 @@ import { DELIVERY_JOB_NAME, encryptSecret, signRawBodyHeader } from '@hooklens/s
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../app.js';
+import { createRealTimeHub } from '../stream/service.js';
 import { parseEnv } from '../env.js';
 import { createDeliveryQueue, type DeliveryQueue } from '../queue.js';
 import { createRedis } from '../redis.js';
@@ -40,14 +41,20 @@ const baseEnv = {
   SECRETS_ENCRYPTION_KEY: ENCRYPTION_KEY.toString('base64'),
 };
 const env = parseEnv(baseEnv);
-const app = createApp({ db, redis, deliveryQueue, env });
+const app = createApp({ realtimeHub: createRealTimeHub(), db, redis, deliveryQueue, env });
 
 const limitedEnv = parseEnv({
   ...baseEnv,
   INGEST_RATE_LIMIT_MAX: '2',
   INGEST_RATE_LIMIT_WINDOW_SECONDS: '3600',
 });
-const limitedApp = createApp({ db, redis, deliveryQueue, env: limitedEnv });
+const limitedApp = createApp({
+  realtimeHub: createRealTimeHub(),
+  db,
+  redis,
+  deliveryQueue,
+  env: limitedEnv,
+});
 
 const acceptedResponseSchema = z.object({ eventId: z.uuid(), deliveryId: z.uuid() });
 const duplicateResponseSchema = z.object({ eventId: z.uuid(), duplicate: z.literal(true) });
@@ -398,7 +405,13 @@ describe('POST /ingest/:ingestToken', () => {
     const failingQueue: DeliveryQueue = {
       add: () => Promise.reject(new Error('queue unavailable')),
     };
-    const failingApp = createApp({ db, redis, deliveryQueue: failingQueue, env });
+    const failingApp = createApp({
+      realtimeHub: createRealTimeHub(),
+      db,
+      redis,
+      deliveryQueue: failingQueue,
+      env,
+    });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {
@@ -419,6 +432,7 @@ describe('POST /ingest/:ingestToken', () => {
     const unavailableRedis = createRedis('redis://127.0.0.1:6399/0');
     unavailableRedis.on('error', () => undefined);
     const unavailableApp = createApp({
+      realtimeHub: createRealTimeHub(),
       db,
       redis: unavailableRedis,
       deliveryQueue,

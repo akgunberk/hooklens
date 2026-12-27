@@ -13,7 +13,7 @@ export interface StoreIngestEventInput {
 
 export type StoreIngestEventResult =
   | { duplicate: true; eventId: string; deliveryId: null }
-  | { duplicate: false; eventId: string; deliveryId: string };
+  | { duplicate: false; eventId: string; deliveryId: string; receivedAt: Date; sizeBytes: number };
 
 type DbTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -71,7 +71,11 @@ export async function storeIngestEvent(
         sizeBytes: Buffer.byteLength(rawBody, 'utf8'),
       })
       .onConflictDoNothing()
-      .returning({ id: eventsTable.id });
+      .returning({
+        eventId: eventsTable.id,
+        receivedAt: eventsTable.receivedAt,
+        sizeBytes: eventsTable.sizeBytes,
+      });
 
     if (inserted === undefined) {
       if (key === null) {
@@ -88,13 +92,17 @@ export async function storeIngestEvent(
 
     const [delivery] = await tx
       .insert(deliveriesTable)
-      .values({ eventId: inserted.id, destinationUrl })
+      .values({ eventId: inserted.eventId, destinationUrl })
       .returning({ id: deliveriesTable.id });
 
     if (delivery === undefined) {
       throw new Error('failed to insert delivery');
     }
 
-    return { duplicate: false, eventId: inserted.id, deliveryId: delivery.id };
+    return {
+      duplicate: false,
+      deliveryId: delivery.id,
+      ...inserted,
+    };
   });
 }

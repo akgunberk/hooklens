@@ -1,6 +1,7 @@
 import { createTestDb, getTestDatabaseUrl } from '@hooklens/db/testing';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { createRealTimeHub } from '../stream/service.js';
 import { parseEnv } from '../env.js';
 import { createDeliveryQueue } from '../queue.js';
 import { NOT_FOUND_BODY } from '../security.js';
@@ -16,7 +17,7 @@ const env = parseEnv({
   WEB_ORIGIN: 'http://localhost:3000',
   SECRETS_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 });
-const app = createApp({ db, redis, deliveryQueue, env });
+const app = createApp({ realtimeHub: createRealTimeHub(), db, redis, deliveryQueue, env });
 
 afterAll(async () => {
   await deliveryQueue.close();
