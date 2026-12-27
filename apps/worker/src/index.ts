@@ -1,10 +1,12 @@
 import { createDb } from '@hooklens/db';
 import { parseEnv } from './env.js';
 import { createDeliveryWorker } from './worker.js';
+import { createRedis } from './redis.js';
 
 const env = parseEnv();
 const { db, client } = createDb(env.DATABASE_URL);
-const worker = createDeliveryWorker({ db, env });
+const redis = createRedis(env.REDIS_URL);
+const worker = createDeliveryWorker({ db, redis, env });
 
 worker.on('failed', (job, error) => {
   console.error(`[worker] job ${job?.id ?? 'unknown'} failed: ${error.message}`);
@@ -23,6 +25,7 @@ async function shutdown(signal: string): Promise<void> {
   shuttingDown = true;
   console.info(`[worker] ${signal} received, closing`);
   await worker.close();
+  await redis.quit();
   await client.end();
 }
 

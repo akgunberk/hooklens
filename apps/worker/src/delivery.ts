@@ -9,11 +9,14 @@ import {
   computeBackoffDelayMs,
   decryptSecret,
   deliveryJobDataSchema,
+  REALTIME_CHANNEL,
   signRawBodyHeader,
+  type RealtimeMessage,
 } from '@hooklens/shared';
 import { UnrecoverableError } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import type { WorkerEnv } from './env.js';
+import type { Redis } from 'ioredis';
 
 const MAX_RESPONSE_SNIPPET_LENGTH = 500;
 const MAX_ERROR_LENGTH = 1000;
@@ -67,12 +70,26 @@ async function readBoundedText(response: Response, maxLength: number): Promise<s
   return text.slice(0, maxLength);
 }
 
+async function publishDeliveryUpdate(redis: Redis, message: RealtimeMessage) {
+  try {
+    await redis.publish(REALTIME_CHANNEL, JSON.stringify(message));
+  } catch (error) {
+    const errorMessage =
+      error instanceof Error ? `${error.name}: ${error.message}` : 'unknown publish error';
+    console.error(
+      `[realtime] delivery updated message with id: ${message.deliveryId} failed to be published: ${errorMessage}`,
+    );
+  }
+}
+
 export function createDeliveryProcessor({
   db,
+  redis,
   env,
   fetchImpl = fetch,
 }: {
   db: Database;
+  redis: Redis;
   env: WorkerEnv;
   fetchImpl?: typeof fetch;
 }): DeliveryProcessor {
@@ -92,6 +109,7 @@ export function createDeliveryProcessor({
         deliveryId: deliveriesTable.id,
         destinationUrl: deliveriesTable.destinationUrl,
         eventId: eventsTable.id,
+        sourceId: eventsTable.sourceId,
         eventRawBody: eventsTable.rawBody,
         signingSecretCiphertext: sourcesTable.signingSecretCiphertext,
       })
@@ -127,6 +145,16 @@ export function createDeliveryProcessor({
       .update(deliveriesTable)
       .set({ status: 'delivering', attemptCount: attemptNumber, updatedAt: startedAt })
       .where(eq(deliveriesTable.id, deliveryId));
+    await publishDeliveryUpdate(redis, {
+      type: 'delivery.updated',
+      deliveryId,
+      status: 'delivering',
+      sourceId: record.sourceId,
+      eventId: record.eventId,
+      attemptCount: attemptNumber,
+      nextAttemptAt: null,
+      updatedAt: startedAt.toISOString(),
+    });
 
     let responseStatus: number | null = null;
     let responseSnippet: string | null = null;
@@ -191,6 +219,16 @@ export function createDeliveryProcessor({
           updatedAt: completedAt,
         })
         .where(eq(deliveriesTable.id, deliveryId));
+      await publishDeliveryUpdate(redis, {
+        type: 'delivery.updated',
+        deliveryId,
+        status: 'delivered',
+        sourceId: record.sourceId,
+        eventId: record.eventId,
+        attemptCount: attemptNumber,
+        nextAttemptAt: null,
+        updatedAt: completedAt.toISOString(),
+      });
       return;
     }
 
@@ -211,6 +249,16 @@ export function createDeliveryProcessor({
         updatedAt: completedAt,
       })
       .where(eq(deliveriesTable.id, deliveryId));
+    await publishDeliveryUpdate(redis, {
+      type: 'delivery.updated',
+      deliveryId,
+      status: willRetry ? 'retrying' : 'failed',
+      sourceId: record.sourceId,
+      eventId: record.eventId,
+      attemptCount: attemptNumber,
+      nextAttemptAt: nextAttemptAt?.toISOString() ?? null,
+      updatedAt: completedAt.toISOString(),
+    });
 
     // Throwing lets BullMQ apply its exponential backoff until attempts are exhausted.
     throw new Error(lastError ?? 'delivery failed');

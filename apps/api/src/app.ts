@@ -17,15 +17,18 @@ import {
 import type { DeliveryQueue } from './queue.js';
 import { createSourceRoutes } from './sources/routes.js';
 import { createMockRoutes } from './mock/routes.js';
+import { createStreamRoutes } from './stream/routes.js';
+import type { RealtimeHub } from './stream/service.js';
 
 export interface AppDeps {
   db: Database;
   redis: Redis;
+  realtimeHub: RealtimeHub;
   deliveryQueue: DeliveryQueue;
   env: ApiEnv;
 }
 
-export function createApp({ db, redis, deliveryQueue, env }: AppDeps) {
+export function createApp({ db, redis, realtimeHub, deliveryQueue, env }: AppDeps) {
   const app = new Hono<AppEnv>();
   const webOrigin = trustedWebOrigin(env);
 
@@ -49,8 +52,9 @@ export function createApp({ db, redis, deliveryQueue, env }: AppDeps) {
 
   app.route('/api/v1/auth', createAuthRoutes({ db, env }));
   app.route('/api/v1/sources', createSourceRoutes({ db, env }));
-  app.route('/api/v1/events', createEventRoutes({ db, deliveryQueue, env }));
+  app.route('/api/v1/events', createEventRoutes({ db, env, deliveryQueue }));
   app.route('/api/v1/overview', createOverviewRoutes({ db }));
+  app.route('/api/v1/stream', createStreamRoutes({ db, env, realtimeHub }));
 
   app.route('/ingest', createIngestRoutes({ db, redis, deliveryQueue, env }));
   app.route('/mock', createMockRoutes());

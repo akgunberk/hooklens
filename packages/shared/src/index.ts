@@ -57,3 +57,4 @@ export {
   type Overview,
   type ReplayResponse,
 } from './events.js';
+export { REALTIME_CHANNEL, realtimeMessageSchema, type RealtimeMessage } from './realtime.js';

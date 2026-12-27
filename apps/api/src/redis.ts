@@ -13,3 +13,13 @@ export function createRedis(redisUrl: string): Redis {
     commandTimeout: 1000,
   });
 }
+
+export function createRealtimeSubscriber(redisUrl: string): Redis {
+  const subscriber = new Redis(redisUrl, { maxRetriesPerRequest: null });
+
+  subscriber.on('error', (error) => {
+    console.error(`[realtime] subscriber error: ${error.message}`);
+  });
+
+  return subscriber;
+}

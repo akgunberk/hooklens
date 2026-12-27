@@ -1,6 +1,7 @@
 import { createDb } from '@hooklens/db';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
+import { createRealTimeHub } from './stream/service.js';
 import { parseEnv } from './env.js';
 import { createRedis } from './redis.js';
 
@@ -17,7 +18,13 @@ describe('GET /healthz', () => {
     const deliveryQueue = { add: () => Promise.resolve(undefined) };
 
     try {
-      const response = await createApp({ db, redis, deliveryQueue, env }).request('/healthz');
+      const response = await createApp({
+        realtimeHub: createRealTimeHub(),
+        db,
+        redis,
+        deliveryQueue,
+        env,
+      }).request('/healthz');
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ status: 'ok', service: 'api' });
@@ -41,6 +48,7 @@ describe('parseEnv', () => {
       DELIVERY_MAX_ATTEMPTS: 4,
       DELIVERY_BACKOFF_MS: 1000,
       DELIVERY_REQUEST_TIMEOUT_MS: 5000,
+      SSE_HEARTBEAT_MS: 30000,
     });
   });
 
@@ -68,6 +76,16 @@ describe('parseEnv', () => {
       ['DELIVERY_REQUEST_TIMEOUT_MS', '120001'],
     ] as const) {
       expect(() => parseEnv({ ...REQUIRED_ENV, [name]: invalidValue })).toThrow(
+        'Invalid API environment',
+      );
+    }
+  });
+
+  it('coerces a valid SSE_HEARTBEAT_MS and rejects invalid ones', () => {
+    expect(parseEnv({ ...REQUIRED_ENV, SSE_HEARTBEAT_MS: '15000' }).SSE_HEARTBEAT_MS).toBe(15000);
+
+    for (const invalidValue of ['0', '-1', '1.5', '60001', 'soon']) {
+      expect(() => parseEnv({ ...REQUIRED_ENV, SSE_HEARTBEAT_MS: invalidValue })).toThrow(
         'Invalid API environment',
       );
     }

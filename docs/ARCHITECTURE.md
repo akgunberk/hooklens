@@ -103,8 +103,20 @@ Delivery is **at-least-once**. The destination receives `X-Hooklens-Event-Id` an
   fan-out; each SSE connection filters by the authenticated user's source IDs.
 - Worker publishes through Redis; ingest publishes through the same publisher.
 - Clients use `EventSource` with credentials. On reconnect, the client refetches the
-  current list/detail to heal missed messages. Heartbeat comments keep connections
-  alive through proxies.
+  current list/detail to heal missed messages. Heartbeat comments (every
+  `SSE_HEARTBEAT_MS`, default 30s) keep connections alive through proxies.
+- Publishing is best-effort and happens after the database write. A failed publish is
+  logged and never fails ingest or a delivery; Postgres stays the source of truth.
+- The session is re-checked on every heartbeat, so a stream closes within one
+  interval of logout or session expiry.
+- Known limits:
+  - A slow client is not dropped and there is no per-user connection cap.
+  - Source IDs are loaded once per connection, so a source created later appears only
+    after the client reconnects. This avoids a database query per message.
+  - If the API's Redis subscription drops and recovers while a browser stays connected,
+    messages published in between are lost and no refetch is triggered.
+  - Replay does not publish on creation; the first update arrives when the worker
+    starts the new delivery.
 
 ## 5. API surface
 

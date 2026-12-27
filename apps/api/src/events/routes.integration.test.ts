@@ -19,6 +19,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
+import { createRealTimeHub } from '../stream/service.js';
 import { SESSION_COOKIE_NAME } from '../auth/cookies.js';
 import { createSession } from '../auth/service.js';
 import { UNAUTHENTICATED_BODY } from '../auth/middleware.js';
@@ -55,7 +56,7 @@ const deliveryQueue = createDeliveryQueue(getTestRedisUrl(), {
   maxAttempts: MAX_ATTEMPTS,
   backoffMs: env.DELIVERY_BACKOFF_MS,
 });
-const app = createApp({ db, redis, deliveryQueue, env });
+const app = createApp({ realtimeHub: createRealTimeHub(), db, redis, deliveryQueue, env });
 
 function at(minute: number, second = 0): Date {
   return new Date(Date.UTC(2026, 11, 17, 10, minute, second));
@@ -794,7 +795,13 @@ describe('POST /api/v1/events/:id/replay', () => {
     const failingQueue: DeliveryQueue = {
       add: () => Promise.reject(new Error('queue unavailable')),
     };
-    const failingApp = createApp({ db, redis, deliveryQueue: failingQueue, env });
+    const failingApp = createApp({
+      realtimeHub: createRealTimeHub(),
+      db,
+      redis,
+      deliveryQueue: failingQueue,
+      env,
+    });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     try {

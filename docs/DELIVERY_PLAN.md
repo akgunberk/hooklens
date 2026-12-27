@@ -69,7 +69,7 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
       exponential backoff, final failure; worker integration tests
 - [x] Replay endpoint + new delivery cycle; integration tests
 - [x] Overview/list/detail APIs with cursor pagination + filters; integration tests
-- [ ] Redis pub/sub publisher + SSE endpoint with session filtering, heartbeat, clean
+- [x] Redis pub/sub publisher + SSE endpoint with session filtering, heartbeat, clean
       disconnect
 - [x] Demo receiver `/mock/destination?fail=N` (attempt-based 500/200, capped fail)
 - [ ] Test-event endpoint; signed CLI sender
