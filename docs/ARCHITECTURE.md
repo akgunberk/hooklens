@@ -46,7 +46,7 @@ failures. Realtime updates reach the browser over SSE.
 | `apps/worker`     | BullMQ consumer: forward deliveries, record attempts, retry with backoff          | 3     |
 | `packages/shared` | Zod API contracts, webhook sign/verify, backoff, AES-GCM helpers                  | 2+    |
 | Postgres 16       | Users, sessions, sources, events, deliveries, delivery_attempts                   | 2     |
-| Redis 7           | BullMQ queue, ingest rate limiting, SSE pub/sub fan-out                           | 2–3   |
+| Redis 7           | BullMQ queue, ingest and login limits, SSE pub/sub                                | 2–3   |
 
 ## 3. Data model (target)
 

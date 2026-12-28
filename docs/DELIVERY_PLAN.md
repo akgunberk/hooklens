@@ -73,8 +73,8 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
       disconnect
 - [x] Demo receiver `/mock/destination?fail=N` (attempt-based 500/200, capped fail)
 - [ ] Test-event endpoint; signed CLI sender
-- [ ] Login brute-force protection: Redis-backed rate limiting per IP + per email
-      (window + backoff), generic `429` without account enumeration, integration tests
+- [x] Login brute-force protection: Redis-backed rate limiting per IP + per email
+      (fixed window; no backoff yet, see ADR 0003), generic `429` without account enumeration, integration tests
 
 ## Phase 4 — Backend hardening (Day 4)
 
@@ -88,6 +88,9 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 - [ ] CLI end-to-end smoke: send signed event → inspect delivery attempts/retries
 - [ ] Backend docs update, ADR updates for any deviations
 - [ ] **Checkpoint 1:** show test output + terminal demo of ingest → retries → replay
+- [ ] Device cookie for login: a browser that has logged in before gets a signed cookie
+      with its own attempt counter, so strangers cannot lock it out
+- Deferred: increasing login backoff (it would worsen lockout until device cookies exist)
 
 ## Phase 5 — Frontend foundation (Day 5)
 

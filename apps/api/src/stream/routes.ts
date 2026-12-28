@@ -37,7 +37,8 @@ export function createStreamRoutes({ db, env, realtimeHub }: StreamRouteDeps) {
       try {
         stream.onAbort(unsubscribe);
         while (!stream.aborted) {
-          await stream.write(': heartbeat\n\n');
+          // Not awaited: a client that stops reading would stall the session check below.
+          void stream.write(': heartbeat\n\n');
           await stream.sleep(env.SSE_HEARTBEAT_MS);
           // requireAuth ran only at connect; stop after logout or session expiry.
           if ((await getSession(db, sessionToken)) === null) break;

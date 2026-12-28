@@ -248,6 +248,8 @@ describe('GET /api/v1/stream', () => {
     await vi.waitFor(() => {
       expect(activeCount()).toBe(1);
     });
+    // Nobody reads the response: a stalled client must not postpone the session check.
+    await delay(300);
     await revokeSession(db, owner.cookie.slice(`${SESSION_COOKIE_NAME}=`.length));
 
     await vi.waitFor(() => {

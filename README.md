@@ -13,8 +13,8 @@ guardrails. See the roadmap and public checklist in [`docs/DELIVERY_PLAN.md`](do
 > **Status: Phase 3 in progress.** Backend has Postgres schema/migrations,
 > cookie-session auth, demo seed, owner-scoped sources API, signed webhook ingest
 > with Redis rate limiting, BullMQ delivery worker with retries/backoff, and a demo
-> receiver, replay/event APIs, and SSE live updates. Pending: test-event endpoint,
-> CLI sender, login brute-force protection, product UI, and recorded demo.
+> receiver, replay/event APIs, SSE live updates, and login brute-force protection.
+> Pending: test-event endpoint, CLI sender, product UI, and recorded demo.
 
 ## What it will do
 
