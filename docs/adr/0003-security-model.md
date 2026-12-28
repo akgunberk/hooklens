@@ -62,7 +62,8 @@ to implement and explain.
   exists. It **fails closed**: if Redis is unavailable, nobody can log in. If only the
   cleanup after a correct password fails, login succeeds and the failure is logged.
   Known limits:
-  - Anyone who knows an email can lock it out until the window expires.
+  - Anyone who knows an email can lock it out, and can repeat this every window.
+    Planned mitigation: device cookies (see `docs/DELIVERY_PLAN.md`, Phase 4).
   - Windows are aligned to the clock, so up to twice the limit is possible across a
     boundary, and a window started late is shorter than 15 minutes.
   - The IP is the socket address. Behind a proxy or load balancer all clients share it;

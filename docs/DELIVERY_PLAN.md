@@ -88,6 +88,9 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
 - [ ] CLI end-to-end smoke: send signed event → inspect delivery attempts/retries
 - [ ] Backend docs update, ADR updates for any deviations
 - [ ] **Checkpoint 1:** show test output + terminal demo of ingest → retries → replay
+- [ ] Device cookie for login: a browser that has logged in before gets a signed cookie
+      with its own attempt counter, so strangers cannot lock it out
+- Deferred: increasing login backoff (it would worsen lockout until device cookies exist)
 
 ## Phase 5 — Frontend foundation (Day 5)
 
