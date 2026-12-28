@@ -14,7 +14,7 @@
   "dependencies": {
     "@hooklens/db": "workspace:*",
     "@hooklens/shared": "workspace:*",
-    "bullmq": "^6.9.0",
+    "bullmq": "^6.9.1",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^6.2.0",
     "zod": "catalog:"
