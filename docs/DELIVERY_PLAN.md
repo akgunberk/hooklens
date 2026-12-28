@@ -73,8 +73,8 @@ Scope is frozen: cut from **Stretch only**, never from the core flow or guardrai
       disconnect
 - [x] Demo receiver `/mock/destination?fail=N` (attempt-based 500/200, capped fail)
 - [ ] Test-event endpoint; signed CLI sender
-- [ ] Login brute-force protection: Redis-backed rate limiting per IP + per email
-      (window + backoff), generic `429` without account enumeration, integration tests
+- [x] Login brute-force protection: Redis-backed rate limiting per IP + per email
+      (fixed window; no backoff yet, see ADR 0003), generic `429` without account enumeration, integration tests
 
 ## Phase 4 — Backend hardening (Day 4)
 

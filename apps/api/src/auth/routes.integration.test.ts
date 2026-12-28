@@ -22,6 +22,7 @@ import {
 } from '../testing/redis.js';
 import { hashPassword } from './password.js';
 import { hashSessionToken } from './tokens.js';
+import { fromIp } from '../testing/socket.js';
 
 const { db, client } = createTestDb();
 const redis = createTestRedis();
@@ -68,11 +69,15 @@ async function postLogin(
   target: typeof app = app,
   headers: Headers = jsonHeaders(),
 ): Promise<Response> {
-  return target.request('/api/v1/auth/login', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  });
+  return target.request(
+    '/api/v1/auth/login',
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    },
+    fromIp(),
+  );
 }
 
 function sessionSetCookie(response: Response): string {
@@ -202,11 +207,15 @@ describe('POST /api/v1/auth/login', () => {
   it('returns 400 for malformed JSON or invalid payloads without creating a session', async () => {
     const user = await insertUserWithPassword(db);
 
-    const malformed = await app.request('/api/v1/auth/login', {
-      method: 'POST',
-      headers: jsonHeaders(),
-      body: '{"email":',
-    });
+    const malformed = await app.request(
+      '/api/v1/auth/login',
+      {
+        method: 'POST',
+        headers: jsonHeaders(),
+        body: '{"email":',
+      },
+      fromIp(),
+    );
     expect(malformed.status).toBe(400);
     expect(await malformed.json()).toEqual(INVALID_REQUEST_BODY);
     expect(malformed.headers.get('Set-Cookie')).toBeNull();

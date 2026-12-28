@@ -24,6 +24,7 @@ import {
   PAYLOAD_TOO_LARGE_BODY,
   SOURCE_NOT_FOUND_BODY,
 } from './routes.js';
+import { fromIp } from '../testing/socket.js';
 
 const { db, client } = createTestDb();
 const redis = createTestRedis();
@@ -69,11 +70,15 @@ function mutationHeaders(cookie: string, origin: string | null = WEB_ORIGIN): He
 }
 
 async function loginCookie(email: string): Promise<string> {
-  const response = await app.request('/api/v1/auth/login', {
-    method: 'POST',
-    headers: mutationHeaders(''),
-    body: JSON.stringify({ email, password: PASSWORD }),
-  });
+  const response = await app.request(
+    '/api/v1/auth/login',
+    {
+      method: 'POST',
+      headers: mutationHeaders(''),
+      body: JSON.stringify({ email, password: PASSWORD }),
+    },
+    fromIp(),
+  );
   if (response.status !== 200) {
     throw new Error(`login failed with status ${response.status}`);
   }

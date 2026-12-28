@@ -55,6 +55,25 @@ to implement and explain.
 ### Input handling and DoS limits
 
 - Zod validates env at boot and every HTTP/queue boundary (body, params, query).
+- Login brute-force protection: two independent Redis counters, per IP (default 50) and
+  per email (default 10) per 15 minutes, both configurable. An attempt is reserved
+  atomically before password hashing; success clears the email counter and returns the
+  IP slot. Excess attempts get a generic `429` + `Retry-After`, whether or not the email
+  exists. It **fails closed**: if Redis is unavailable, nobody can log in. If only the
+  cleanup after a correct password fails, login succeeds and the failure is logged.
+  Known limits:
+  - Anyone who knows an email can lock it out until the window expires.
+  - Windows are aligned to the clock, so up to twice the limit is possible across a
+    boundary, and a window started late is shorter than 15 minutes.
+  - The IP is the socket address. Behind a proxy or load balancer all clients share it;
+    trusting `X-Forwarded-For` needs a configured, trusted proxy first.
+  - Fixed window only; the increasing backoff mentioned in the PRD is not implemented.
+  - IPv6 clients are counted per full address, so one `/64` can rotate past the IP limit.
+    The per-email limit still applies.
+  - An attempt refused by the email limit, or one that fails on a server error, still
+    uses up its slot.
+  - A refund is not tied to the window that reserved it, so a login that spans a boundary
+    can give the new window one extra attempt.
 - Raw ingest body is size-limited (default 256 KiB). Demo default rate limit is a
   fixed window `60 req / 60s` per source via Redis after signature verification,
   writing `429` + `Retry-After`. Phase 4 hardening adds a pre-lookup per-IP/global

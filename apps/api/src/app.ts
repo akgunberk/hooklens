@@ -50,7 +50,7 @@ export function createApp({ db, redis, realtimeHub, deliveryQueue, env }: AppDep
     return c.json(body, 200);
   });
 
-  app.route('/api/v1/auth', createAuthRoutes({ db, env }));
+  app.route('/api/v1/auth', createAuthRoutes({ db, redis, env }));
   app.route('/api/v1/sources', createSourceRoutes({ db, env }));
   app.route('/api/v1/events', createEventRoutes({ db, env, deliveryQueue }));
   app.route('/api/v1/overview', createOverviewRoutes({ db }));
