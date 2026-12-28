@@ -31,13 +31,13 @@
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "^10.2.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "lefthook": "^2.3.3",
     "prettier": "catalog:",
     "secretlint": "^14.1.0",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.75.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "catalog:"
   }
 }
