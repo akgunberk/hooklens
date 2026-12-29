@@ -27,7 +27,7 @@ the backend is real and production-shaped.
   `/mock/destination?fail=N` done. Replay + owner-scoped event read APIs
   (list/detail/overview, keyset cursor, filters) done. SSE live updates
   (`/api/v1/stream`, Redis pub/sub, heartbeat) done. Login brute-force protection
-  (per IP + per email) done. Pending: test-event endpoint, CLI sender.
+  (per IP + per email) done. Signed CLI sender done. Pending: test-event endpoint.
 - **Phase 4+ (product)** — not implemented yet. Follow `docs/DELIVERY_PLAN.md`.
 
 Postgres integration tests are wired (`pnpm db:test:reset && pnpm test:integration`,
