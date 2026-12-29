@@ -14,7 +14,7 @@ guardrails. See the roadmap and public checklist in [`docs/DELIVERY_PLAN.md`](do
 > cookie-session auth, demo seed, owner-scoped sources API, signed webhook ingest
 > with Redis rate limiting, BullMQ delivery worker with retries/backoff, and a demo
 > receiver, replay/event APIs, SSE live updates, and login brute-force protection.
-> Pending: test-event endpoint, CLI sender, product UI, and recorded demo.
+> A signed CLI sender is included. Pending: test-event endpoint, product UI, and recorded demo.
 
 ## What it will do
 
@@ -60,6 +60,25 @@ Useful commands:
 | `pnpm --filter @hooklens/web dev`                                           | Run placeholder web app on `http://localhost:3000`                                                    |
 | `pnpm --filter @hooklens/worker dev`                                        | Run worker scaffold                                                                                   |
 | `docker compose down`                                                       | Stop local Postgres + Redis                                                                           |
+
+## Send a signed event
+
+With the API running, use a source's ingest token and signing secret:
+
+```bash
+pnpm --filter @hooklens/api cli:send \
+  --url http://localhost:4000/ingest/<token> --secret=<signing-secret> \
+  --event payment.succeeded --data '{"amount":100}'
+```
+
+The sender prints the server's answer and an idempotency key. If you are unsure an event
+arrived (for example after a timeout), run the same command again with
+`--idempotency-key <that key>` so it is not stored twice. The script exits `0` when
+accepted, `1` when rejected or unanswered, and `2` on invalid arguments (`pnpm --filter`
+reports any failure as `1`). Keep the `=` in `--secret=`: a secret may start with `-`.
+
+`--secret` stays in your shell history and is visible in the process list. Use it with
+local demo secrets only.
 
 ## Repository layout
 

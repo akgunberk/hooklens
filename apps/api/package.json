@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "seed:demo": "tsx --env-file-if-exists=../../.env scripts/seed-demo.ts"
+    "seed:demo": "tsx --env-file-if-exists=../../.env scripts/seed-demo.ts",
+    "cli:send": "tsx scripts/cli.ts"
   },
   "dependencies": {
     "@hono/node-server": "catalog:",
